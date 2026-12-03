@@ -82,7 +82,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg text-slate-800 leading-tight tracking-tight">그린바이트</h1>
-                    <p class="text-[11px] text-mint-600 font-semibold">맞춤 영양 & 인바디 트래커 · v2.5</p>
+                    <p class="text-[11px] text-mint-600 font-semibold">맞춤 영양 & 인바디 트래커 · v2.6</p>
                 </div>
             </div>
 
@@ -102,6 +102,9 @@
 
             <!-- 목표 설정 및 데이터 백업/복원 바로가기 -->
             <div class="flex items-center gap-1.5">
+                <button type="button" onclick="forceRefreshApp()" class="p-2.5 rounded-xl bg-white hover:bg-mint-50 text-mint-700 border border-mint-200/80 transition flex items-center justify-center text-xs font-bold shadow-2xs" title="최신 버전으로 강제 새로고침 (캐시 우회)">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
                 <button type="button" id="btn-copy-source-header" onclick="copyAppSourceCode(this)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white transition flex items-center gap-1.5 text-xs font-bold shadow-2xs" title="GitHub Pages 배포용 index.html 전체 코드 복사">
                     <i class="fa-regular fa-copy"></i>
                     <span>코드 복사</span>
@@ -147,6 +150,27 @@
             </div>
         </div>
     </header>
+
+    <!-- Pull-to-Refresh (아래로 당겨서 새로고침) 인디케이터 -->
+    <div id="ptr-indicator" class="fixed top-0 left-0 right-0 z-40 flex justify-center pointer-events-none transition-transform duration-150 -translate-y-full">
+        <div class="mt-3 px-4 py-2 rounded-full bg-slate-800/90 text-white text-xs font-bold shadow-lg flex items-center gap-2 backdrop-blur-xs">
+            <i id="ptr-icon" class="fa-solid fa-arrow-down text-mint-400 transition-transform duration-150"></i>
+            <span id="ptr-text">아래로 당겨서 최신 버전 새로고침</span>
+        </div>
+    </div>
+
+    <!-- 새 버전 자동 감지 업데이트 배너 -->
+    <div id="update-available-banner" class="hidden max-w-3xl mx-auto px-4 pt-3">
+        <div class="bg-emerald-600 text-white rounded-2xl px-4 py-3 shadow-sm flex items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-sparkles text-amber-300 text-sm shrink-0"></i>
+                <span id="update-banner-text" class="font-bold">새로운 버전이 배포되었습니다! 지금 바로 업데이트할까요?</span>
+            </div>
+            <button type="button" onclick="forceRefreshApp()" class="px-3 py-1.5 rounded-xl bg-white text-emerald-700 hover:bg-emerald-50 font-extrabold text-[11px] shrink-0 shadow-2xs transition">
+                지금 업데이트
+            </button>
+        </div>
+    </div>
 
     <!-- ===================================================================== -->
     <!-- TAB 1: 오늘의 식단 대시보드 뷰                                           -->
@@ -1308,6 +1332,7 @@
          * 그린바이트 (GreenBite) - 스마트 식단 & 인바디 영양 트래커
          * GitHub Pages 배포용 단일 파일 완성본
          */
+        const APP_VERSION = '2.6';
 
         // 1. 스토리지 키 및 기본값 상수
         const STORAGE_GOALS_KEY = 'greenbite_goals_v2';
@@ -4980,6 +5005,15 @@
                 }
             });
 
+            // 업데이트 배너 및 당겨서 새로고침 상태 초기화
+            const updateBanner = clone.querySelector('#update-available-banner');
+            if (updateBanner) updateBanner.classList.add('hidden');
+            const ptrEl = clone.querySelector('#ptr-indicator');
+            if (ptrEl) {
+                ptrEl.style.transform = '';
+                ptrEl.classList.add('-translate-y-full');
+            }
+
             // 기본 탭(식단 기록) 상태로 초기화
             const viewDiet = clone.querySelector('#view-diet');
             const viewBody = clone.querySelector('#view-body');
@@ -5141,6 +5175,129 @@
             } catch (err) {
                 console.warn('폴더 연동 초기화 오류:', err);
             }
+
+            // 5. 모바일 Pull-to-Refresh(당겨서 새로고침) 및 자동 새 버전 감지 활성화
+            try {
+                initPullToRefresh();
+                checkForAppUpdate();
+            } catch (err) {
+                console.warn('업데이트 감지기 초기화 오류:', err);
+            }
+        }
+
+        // 12. 홈 화면 웹앱(PWA)용 캐시 우회 새로고침 & Pull-to-Refresh & 자동 업데이트 감지
+        async function forceRefreshApp() {
+            showToast('데이터를 저장하고 최신 버전으로 새로고침합니다...');
+            try {
+                await saveSnapshotToIndexedDb();
+                if (getCloudSyncUrl()) {
+                    await pushStateToCloud(true, true);
+                }
+            } catch (err) {
+                console.warn('새로고침 전 저장 스킵:', err);
+            }
+
+            try {
+                const url = new URL(window.location.href);
+                if (url.protocol === 'http:' || url.protocol === 'https:') {
+                    url.searchParams.set('_r', String(Date.now()));
+                    window.location.replace(url.toString());
+                } else {
+                    window.location.reload();
+                }
+            } catch (err) {
+                window.location.reload();
+            }
+        }
+
+        async function checkForAppUpdate() {
+            try {
+                if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+                const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
+                const res = await fetch(checkUrl, { cache: 'no-store' });
+                if (!res.ok) return;
+                const html = await res.text();
+                const match = html.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+                if (match && match[1] && match[1] !== APP_VERSION) {
+                    const banner = document.getElementById('update-available-banner');
+                    const textEl = document.getElementById('update-banner-text');
+                    if (textEl) {
+                        textEl.textContent = `새 버전(v${match[1]})이 배포되었습니다! 기존 기록은 그대로 유지됩니다.`;
+                    }
+                    if (banner) banner.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.debug('업데이트 확인 스킵:', err);
+            }
+        }
+
+        function initPullToRefresh() {
+            const indicator = document.getElementById('ptr-indicator');
+            const icon = document.getElementById('ptr-icon');
+            const text = document.getElementById('ptr-text');
+            if (!indicator) return;
+
+            let startY = 0;
+            let pullDistance = 0;
+            let isPulling = false;
+            const TRIGGER_THRESHOLD = 75;
+
+            const isAnyModalOpen = () => {
+                return ['food-modal', 'webcam-modal', 'photo-lightbox-modal', 'goal-modal', 'backup-modal', 'ai-key-modal', 'preset-manager-modal']
+                    .some(id => {
+                        const el = document.getElementById(id);
+                        return el && !el.classList.contains('hidden');
+                    });
+            };
+
+            window.addEventListener('touchstart', (e) => {
+                if (window.scrollY <= 0 && e.touches.length === 1 && !isAnyModalOpen()) {
+                    startY = e.touches[0].clientY;
+                    pullDistance = 0;
+                    isPulling = true;
+                } else {
+                    isPulling = false;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!isPulling || e.touches.length !== 1) return;
+                const currentY = e.touches[0].clientY;
+                const diff = currentY - startY;
+
+                if (diff > 12 && window.scrollY <= 0) {
+                    pullDistance = Math.min(120, diff * 0.55);
+                    indicator.classList.remove('-translate-y-full');
+                    indicator.style.transform = `translateY(${Math.max(0, pullDistance - 10)}px)`;
+
+                    if (pullDistance >= TRIGGER_THRESHOLD) {
+                        if (icon) icon.style.transform = 'rotate(180deg)';
+                        if (text) text.textContent = '놓으면 최신 버전으로 업데이트!';
+                    } else {
+                        if (icon) icon.style.transform = 'rotate(0deg)';
+                        if (text) text.textContent = '아래로 당겨서 최신 버전 새로고침';
+                    }
+                } else if (diff < 0) {
+                    isPulling = false;
+                    indicator.style.transform = '';
+                    indicator.classList.add('-translate-y-full');
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                if (!isPulling) return;
+                isPulling = false;
+
+                if (pullDistance >= TRIGGER_THRESHOLD) {
+                    if (icon) icon.className = 'fa-solid fa-spinner fa-spin text-mint-400';
+                    if (text) text.textContent = '최신 버전 불러오는 중...';
+                    forceRefreshApp();
+                } else {
+                    indicator.style.transform = '';
+                    indicator.classList.add('-translate-y-full');
+                }
+                pullDistance = 0;
+            }, { passive: true });
         }
 
         if (document.readyState === 'loading') {
@@ -5154,6 +5311,7 @@
                 if (folderAutoWatchEnabled && inbodyDirHandle) {
                     scanConnectedInbodyFolder(false);
                 }
+                checkForAppUpdate();
             } else if (document.visibilityState === 'hidden') {
                 saveSnapshotToIndexedDb();
                 if (getCloudSyncUrl()) pushStateToCloud(true, true);
