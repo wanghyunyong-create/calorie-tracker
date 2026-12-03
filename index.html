@@ -1510,6 +1510,9 @@
                 } else {
                     alertBanner.classList.add('hidden');
                 }
+            }
+        }
+
         async function pushStateToCloud(silent = true, useKeepalive = false) {
             const url = getCloudSyncUrl();
             if (!url) return false;
