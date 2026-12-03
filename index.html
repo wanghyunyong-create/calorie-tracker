@@ -1403,6 +1403,16 @@
             return light;
         }
 
+        // 실제 음식·수분·인바디 기록이 1건이라도 있는지 정확히 판별 (빈 날짜 객체 오판 방지)
+        function hasMeaningfulData(logsObj, inbodyArr = []) {
+            if (Array.isArray(inbodyArr) && inbodyArr.length > 0) return true;
+            return Object.values(logsObj || {}).some(day => {
+                if (!day) return false;
+                if ((day.waterCups || 0) > 0) return true;
+                return Object.values(day.meals || {}).some(arr => Array.isArray(arr) && arr.length > 0);
+            });
+        }
+
         function openPersistentStateDb() {
             return new Promise((resolve, reject) => {
                 if (typeof indexedDB === 'undefined') {
@@ -1500,10 +1510,7 @@
                 } else {
                     alertBanner.classList.add('hidden');
                 }
-            }
-        }
-
-        async function pushStateToCloud(silent = true) {
+        async function pushStateToCloud(silent = true, useKeepalive = false) {
             const url = getCloudSyncUrl();
             if (!url) return false;
             try {
@@ -1517,12 +1524,18 @@
                     inbodyHistory,
                     foodPresets
                 };
-                // Google Apps Script CORS 프리플라이트 회피를 위해 text/plain 사용
-                const res = await fetch(url, {
+                const bodyStr = JSON.stringify(payload);
+                const fetchOpts = {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
+                    body: bodyStr
+                };
+                // 탭을 닫기 직전(pagehide)에는 60KB 이하일 때 keepalive로 전송 보장
+                if (useKeepalive && bodyStr.length < 60000) {
+                    fetchOpts.keepalive = true;
+                }
+                // Google Apps Script CORS 프리플라이트 회피를 위해 text/plain 사용
+                const res = await fetch(url, fetchOpts);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 storageDiagnostics.cloudSyncOk = true;
                 updateCloudSyncUi(`동기화 완료 (${formatCurrentTimeKor()})`, true);
@@ -1549,11 +1562,8 @@
                     throw new Error(cloudData?.error || '잘못된 클라우드 응답');
                 }
 
-                const hasCloudRecords = Boolean(
-                    (cloudData.allLogs && Object.keys(cloudData.allLogs).length > 0) ||
-                    (Array.isArray(cloudData.inbodyHistory) && cloudData.inbodyHistory.length > 0)
-                );
-                const localHasLogs = Object.keys(allLogs || {}).length > 0 || (inbodyHistory || []).length > 0;
+                const hasCloudRecords = hasMeaningfulData(cloudData.allLogs, cloudData.inbodyHistory);
+                const localHasLogs = hasMeaningfulData(allLogs, inbodyHistory);
                 const cloudUpdatedAt = Number(cloudData.updatedAt || 0);
                 const localUpdatedAt = Number(storageDiagnostics.lastSavedAt || 0);
 
@@ -1762,11 +1772,15 @@
             } catch (e) {
                 storageDiagnostics.localStorageOk = false;
             }
+            if (lsUpdatedAt > storageDiagnostics.lastSavedAt) {
+                storageDiagnostics.lastSavedAt = lsUpdatedAt;
+            }
 
             const idbSnapshot = await loadSnapshotFromIndexedDb();
-            const hasLocalLogs = Object.keys(allLogs || {}).length > 0 || (inbodyHistory || []).length > 0;
+            const hasLocalLogs = hasMeaningfulData(allLogs, inbodyHistory);
+            const hasIdbLogs = idbSnapshot ? hasMeaningfulData(idbSnapshot.allLogs, idbSnapshot.inbodyHistory) : false;
 
-            if (idbSnapshot && (!hasLocalLogs || (idbSnapshot.updatedAt || 0) > lsUpdatedAt)) {
+            if (idbSnapshot && hasIdbLogs && (!hasLocalLogs || (idbSnapshot.updatedAt || 0) > lsUpdatedAt)) {
                 if (idbSnapshot.profile) profile = idbSnapshot.profile;
                 if (idbSnapshot.goals) goals = idbSnapshot.goals;
                 if (idbSnapshot.allLogs) allLogs = idbSnapshot.allLogs;
@@ -1796,7 +1810,7 @@
                 populateProfileForm();
                 renderInbodyHistory();
                 renderAllDietViews();
-            } else if (hasLocalLogs && !idbSnapshot) {
+            } else if (hasLocalLogs && !hasIdbLogs) {
                 saveSnapshotToIndexedDb();
             }
 
@@ -1810,6 +1824,9 @@
         let allLogs = loadStorage(STORAGE_LOGS_KEY, {});
         let inbodyHistory = loadStorage(STORAGE_INBODY_KEY, []);
         let foodPresets = loadStorage(STORAGE_PRESETS_KEY, DEFAULT_FOOD_PRESETS);
+        let currentModalPhotoDataUrl = null;
+        let currentModalOriginalFile = null;
+        let lastScannedNutritionBase = null;
         let webcamStream = null;
         let webcamFacingMode = 'environment';
         let webcamTargetContext = 'modal';
@@ -3721,44 +3738,6 @@
             }
         }
 
-        function applyPresetToFoodModal(presetIndexStr) {
-            if (presetIndexStr === '') return;
-            const preset = FOOD_PRESETS[Number(presetIndexStr)];
-            if (!preset) return;
-            document.getElementById('food-name').value = preset.name;
-            document.getElementById('food-calories').value = preset.calories;
-            document.getElementById('food-carbs').value = preset.carbs;
-            document.getElementById('food-protein').value = preset.protein;
-            document.getElementById('food-fat').value = preset.fat;
-            showToast(`'${preset.name}' 영양 성분이 채워졌습니다!`);
-        }
-
-        function addPresetFood(presetIndex) {
-            const preset = FOOD_PRESETS[presetIndex];
-            const selectedMeal = document.getElementById('preset-meal-select').value;
-            const dateKey = formatDateKey(currentDate);
-            const dayLog = getDayLog(dateKey);
-
-            dayLog.meals[selectedMeal].push({
-                id: Date.now() + Math.random().toString(36).substr(2, 5),
-                name: preset.name,
-                calories: preset.calories,
-                carbs: preset.carbs,
-                protein: preset.protein,
-                fat: preset.fat,
-                time: formatCurrentTimeKor(),
-                photo: null,
-                memo: ''
-            });
-
-            saveStorage(STORAGE_LOGS_KEY, allLogs);
-            renderDashboard();
-            renderMeals();
-
-            const mealNames = { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' };
-            showToast(`${mealNames[selectedMeal]}에 '${preset.name}' 추가됨!`);
-        }
-
         function renderDailyPhotoFeed() {
             const dateKey = formatDateKey(currentDate);
             const dayLog = getDayLog(dateKey);
@@ -3848,6 +3827,14 @@
                                             <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name)}</span>
                                             ${item.time ? `<span class="text-[10px] text-slate-400 shrink-0">${item.time}</span>` : ''}
                                         </div>
+                                        <div class="text-[11px] text-slate-500 flex flex-wrap gap-2 mt-0.5">
+                                            <span class="text-amber-600 font-medium">탄 ${item.carbs}g</span>
+                                            <span class="text-mint-600 font-medium">단 ${item.protein}g</span>
+                                            <span class="text-rose-500 font-medium">지 ${item.fat}g</span>
+                                        </div>
+                                        ${item.memo ? `<div class="text-[11px] text-slate-400 truncate mt-0.5"><i class="fa-regular fa-comment-dots mr-1"></i>${escapeHtml(item.memo)}</div>` : ''}
+                                    </div>
+                                </div>
                                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                                     <span class="text-sm font-extrabold text-slate-700 mr-0.5">${Number(item.calories).toLocaleString()} <span class="text-xs font-normal text-slate-400">kcal</span></span>
                                     <button type="button" onclick="addRecordedFoodToPresets('${meal.id}', '${item.id}')" 
@@ -4537,48 +4524,6 @@
                 : `'${name}' 기록이 추가되었습니다!`);
         }
 
-        function closeFoodModal() {
-            const modal = document.getElementById('food-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            clearFoodModalPhoto();
-        }
-
-        function handleFoodSubmit(event) {
-            event.preventDefault();
-            const mealType = document.getElementById('food-meal-type').value;
-            const name = document.getElementById('food-name').value.trim();
-            const calories = parseFloat(document.getElementById('food-calories').value) || 0;
-            const carbs = parseFloat(document.getElementById('food-carbs').value) || 0;
-            const protein = parseFloat(document.getElementById('food-protein').value) || 0;
-            const fat = parseFloat(document.getElementById('food-fat').value) || 0;
-            const memo = document.getElementById('food-memo').value.trim();
-
-            if (!name) return;
-
-            const dateKey = formatDateKey(currentDate);
-            const dayLog = getDayLog(dateKey);
-
-            dayLog.meals[mealType].push({
-                id: Date.now() + Math.random().toString(36).substr(2, 5),
-                name,
-                calories,
-                carbs,
-                protein,
-                fat,
-                time: formatCurrentTimeKor(),
-                photo: currentModalPhotoDataUrl || null,
-                memo
-            });
-
-            saveStorage(STORAGE_LOGS_KEY, allLogs);
-            closeFoodModal();
-            renderDashboard();
-            renderDailyPhotoFeed();
-            renderMeals();
-            showToast(`'${name}' 기록이 추가되었습니다!`);
-        }
-
         // 실시간 웹캠 촬영 제어
         async function openWebcamModal(context = 'modal') {
             webcamTargetContext = context;
@@ -5028,7 +4973,19 @@
             if (viewBody) { viewBody.classList.add('hidden'); viewBody.removeAttribute('style'); }
             if (dateBar) { dateBar.classList.remove('hidden'); dateBar.removeAttribute('style'); }
 
-            return '<!DOCTYPE html>\n' + clone.outerHTML;
+            let htmlStr = '<!DOCTYPE html>\n' + clone.outerHTML;
+
+            // 연결해 둔 구글 드라이브 클라우드 URL이 있다면 새 코드에도 자동 유지
+            const savedCloudUrl = getCloudSyncUrl();
+            if (savedCloudUrl) {
+                const escapedUrl = savedCloudUrl.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+                htmlStr = htmlStr.replace(
+                    /const DEFAULT_CLOUD_SYNC_URL\s*=\s*"[^"]*";/,
+                    `const DEFAULT_CLOUD_SYNC_URL = "${escapedUrl}";`
+                );
+            }
+
+            return htmlStr;
         }
 
         function copyAppSourceCode(btnEl) {
@@ -5125,6 +5082,14 @@
         }
 
         async function initializeGreenBiteApp() {
+            // 1. 빈 날짜 객체가 생성되기 전에 먼저 영구 저장소(IndexedDB)에서 기존 기록 복구
+            try {
+                await hydrateStateFromIndexedDb();
+            } catch (err) {
+                console.warn('IndexedDB 상태 복구 오류:', err);
+            }
+
+            // 2. 복구된 최신 데이터를 바탕으로 UI 렌더링
             try {
                 const ibDateInput = document.getElementById('ib-date');
                 if (ibDateInput) ibDateInput.value = formatDateKey(new Date());
@@ -5137,7 +5102,7 @@
                 console.error('초기 UI 렌더링 오류:', err);
             }
 
-            // 브라우저에 영구 저장소 권한 요청 (Safari 7일 자동 삭제 방지)
+            // 3. 브라우저에 영구 저장소 권한 요청 (Safari 7일 자동 삭제 방지)
             try {
                 if (navigator.storage && typeof navigator.storage.persist === 'function') {
                     await navigator.storage.persist();
@@ -5146,12 +5111,7 @@
                 console.debug('영구 저장소 요청 스킵:', err);
             }
 
-            try {
-                await hydrateStateFromIndexedDb();
-            } catch (err) {
-                console.warn('IndexedDB 상태 복구 오류:', err);
-            }
-
+            // 4. 클라우드(구글 드라이브) 연결 시 최신 기록 자동 동기화
             try {
                 updateCloudSyncUi();
                 if (getCloudSyncUrl()) {
@@ -5175,8 +5135,13 @@
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && folderAutoWatchEnabled && inbodyDirHandle) {
-                scanConnectedInbodyFolder(false);
+            if (document.visibilityState === 'visible') {
+                if (folderAutoWatchEnabled && inbodyDirHandle) {
+                    scanConnectedInbodyFolder(false);
+                }
+            } else if (document.visibilityState === 'hidden') {
+                saveSnapshotToIndexedDb();
+                if (getCloudSyncUrl()) pushStateToCloud(true, true);
             }
         });
 
@@ -5184,8 +5149,13 @@
             if (idbSaveDebounceTimer) {
                 clearTimeout(idbSaveDebounceTimer);
                 idbSaveDebounceTimer = null;
-                saveSnapshotToIndexedDb();
             }
+            saveSnapshotToIndexedDb();
+            if (cloudSaveDebounceTimer) {
+                clearTimeout(cloudSaveDebounceTimer);
+                cloudSaveDebounceTimer = null;
+            }
+            if (getCloudSyncUrl()) pushStateToCloud(true, true);
         });
     </script>
 </body>
