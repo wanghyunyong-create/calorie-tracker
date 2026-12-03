@@ -8,14 +8,14 @@
     <meta name="apple-mobile-web-app-title" content="그린바이트">
     <title>그린바이트 (GreenBite) - 스마트 식단 & 인바디 영양 관리</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script data-greenbite="true" src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Pretendard & Inter -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Tesseract.js CDN (인바디 결과지 & 영양성분표 OCR 분석용) -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <script>
+    <script data-greenbite="true" src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script data-greenbite="true">
         tailwind.config = {
             theme: {
                 extend: {
@@ -1303,7 +1303,7 @@
     <!-- 토스트 알림 컨테이너 -->
     <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center"></div>
 
-    <script>
+    <script data-greenbite="true">
         /**
          * 그린바이트 (GreenBite) - 스마트 식단 & 인바디 영양 트래커
          * GitHub Pages 배포용 단일 파일 완성본
@@ -4931,7 +4931,11 @@
         function getCleanIndexHtmlSource() {
             const clone = document.documentElement.cloneNode(true);
 
-            // Tailwind CDN이 런타임에 주입한 임시 <style> 태그 제거 (커스텀 스타일만 유지)
+            // Preview 환경이 루트에 추가한 임시 속성 정리
+            clone.removeAttribute('style');
+            clone.removeAttribute('class');
+
+            // Tailwind CDN이 런타임에 주입한 임시 <style> 태그 및 Preview 전용 <base> 태그 제거
             const head = clone.querySelector('head');
             if (head) {
                 head.querySelectorAll('style').forEach(styleEl => {
@@ -4939,7 +4943,15 @@
                         styleEl.remove();
                     }
                 });
+                head.querySelectorAll('base').forEach(baseEl => baseEl.remove());
             }
+
+            // Preview 샌드박스가 주입한 외부/임시 <script> 태그 제거 (그린바이트 고유 스크립트만 유지)
+            clone.querySelectorAll('script').forEach(scriptEl => {
+                if (scriptEl.getAttribute('data-greenbite') !== 'true') {
+                    scriptEl.remove();
+                }
+            });
 
             // 런타임에 동적으로 렌더링되는 영역 초기화
             const dynamicIds = [
