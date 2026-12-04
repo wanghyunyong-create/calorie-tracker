@@ -6,6 +6,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="그린바이트">
+    <!-- 홈 화면 & 브라우저 앱 아이콘 (GitHub 저장소 루트에 icon.png 업로드 시 자동 적용) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+    <link rel="icon" type="image/png" href="./icon.png">
     <title>그린바이트 (GreenBite) - 스마트 식단 & 인바디 영양 관리</title>
     <!-- Tailwind CSS CDN -->
     <script data-greenbite="true" src="https://cdn.tailwindcss.com"></script>
@@ -82,7 +85,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg text-slate-800 leading-tight tracking-tight">그린바이트</h1>
-                    <p class="text-[11px] text-mint-600 font-semibold">맞춤 영양 & 인바디 트래커 · v2.8</p>
+                    <p class="text-[11px] text-mint-600 font-semibold">맞춤 영양 & 인바디 트래커 · v2.9</p>
                 </div>
             </div>
 
@@ -1407,7 +1410,7 @@
          * 그린바이트 (GreenBite) - 스마트 식단 & 인바디 영양 트래커
          * GitHub Pages 배포용 단일 파일 완성본
          */
-        const APP_VERSION = '2.8';
+        const APP_VERSION = '2.9';
 
         // 1. 스토리지 키 및 기본값 상수
         const STORAGE_GOALS_KEY = 'greenbite_goals_v2';
