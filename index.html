@@ -82,7 +82,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg text-slate-800 leading-tight tracking-tight">그린바이트</h1>
-                    <p class="text-[11px] text-mint-600 font-semibold">맞춤 영양 & 인바디 트래커 · v2.6</p>
+                    <p class="text-[11px] text-mint-600 font-semibold">맞춤 영양 & 인바디 트래커 · v2.8</p>
                 </div>
             </div>
 
@@ -1324,6 +1324,81 @@
         </div>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- 플로팅 버튼 & 모달 8: 영양 상담 AI 챗봇                                   -->
+    <!-- ===================================================================== -->
+    <button type="button" id="chatbot-fab" onclick="openNutritionChatbot()"
+        class="fixed bottom-5 right-4 sm:right-6 z-40 px-4 py-3 rounded-full bg-gradient-to-r from-mint-500 to-emerald-600 hover:from-mint-600 hover:to-emerald-700 text-white shadow-lg shadow-mint-600/30 flex items-center gap-2 text-xs sm:text-sm font-extrabold transition active:scale-95"
+        title="음식 칼로리·영양성분 물어보기">
+        <i class="fa-solid fa-comments text-base"></i>
+        <span>영양 챗봇</span>
+    </button>
+
+    <div id="nutrition-chatbot-modal" class="fixed inset-0 z-[58] hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md h-[84vh] sm:h-[640px] max-h-[88vh] flex flex-col shadow-2xl border border-mint-100 overflow-hidden animate-pop">
+            <!-- 챗봇 상단 헤더 -->
+            <div class="px-4 py-3.5 bg-gradient-to-r from-mint-500 to-emerald-600 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-base">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-sm font-extrabold leading-tight">그린바이트 영양 챗봇</h3>
+                            <button type="button" id="chatbot-mode-badge" onclick="openAiKeyModal()" class="px-1.5 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-[10px] font-bold transition" title="Gemini AI 키 설정">
+                                기본 DB
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-mint-100">음식 영양성분 질문 & 원클릭 식단 기록</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="resetChatbotHistory()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs transition" title="대화 초기화">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button type="button" onclick="closeNutritionChatbot()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm transition" title="닫기">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 빠른 질문 예시 칩 & 추가할 끼니 선택 -->
+            <div class="px-3.5 py-2.5 bg-mint-50/80 border-b border-mint-100 space-y-2 shrink-0">
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-bold text-slate-600">빠른 질문 예시</span>
+                    <div class="flex items-center gap-1">
+                        <span class="text-slate-400">바로 추가 끼니:</span>
+                        <select id="chatbot-target-meal" class="bg-white border border-mint-200 text-mint-800 font-bold rounded-lg px-2 py-0.5 text-[11px] focus:outline-none">
+                            <option value="breakfast">🌅 아침</option>
+                            <option value="lunch" selected>☀️ 점심</option>
+                            <option value="dinner">🌙 저녁</option>
+                            <option value="snack">🍎 간식</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button type="button" onclick="sendQuickChatbotPrompt('팥 붕어빵 3개 영양정보?')" class="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-mint-100 text-slate-700 border border-mint-200/80 text-[11px] font-semibold transition">🐟 팥 붕어빵 3개</button>
+                    <button type="button" onclick="sendQuickChatbotPrompt('사시미 무한리필 어떻게 입력해?')" class="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-mint-100 text-slate-700 border border-mint-200/80 text-[11px] font-semibold transition">🍣 사시미 무한리필</button>
+                    <button type="button" onclick="sendQuickChatbotPrompt('오늘 남은 칼로리로 메뉴 추천해줘')" class="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-mint-100 text-slate-700 border border-mint-200/80 text-[11px] font-semibold transition">🥗 남은 칼로리 추천</button>
+                    <button type="button" onclick="sendQuickChatbotPrompt('제육덮밥 1인분 칼로리')" class="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-mint-100 text-slate-700 border border-mint-200/80 text-[11px] font-semibold transition">🍛 제육덮밥 1인분</button>
+                    <button type="button" onclick="sendQuickChatbotPrompt('카페라떼 1잔 영양정보')" class="shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-mint-100 text-slate-700 border border-mint-200/80 text-[11px] font-semibold transition">☕ 카페라떼 1잔</button>
+                </div>
+            </div>
+
+            <!-- 대화 메시지 영역 -->
+            <div id="chatbot-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70"></div>
+
+            <!-- 입력 폼 -->
+            <form id="chatbot-form" onsubmit="handleChatbotSubmit(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
+                <input type="text" id="chatbot-input" autocomplete="off" placeholder="예: 팥 붕어빵 3개, 치킨 반마리 칼로리..."
+                    class="flex-1 px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-mint-500 focus:ring-2 focus:ring-mint-200 outline-none text-xs sm:text-sm">
+                <button type="submit" id="chatbot-send-btn" class="w-10 h-10 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white flex items-center justify-center shadow-xs transition shrink-0" aria-label="질문 보내기">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- 토스트 알림 컨테이너 -->
     <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center"></div>
 
@@ -1332,7 +1407,7 @@
          * 그린바이트 (GreenBite) - 스마트 식단 & 인바디 영양 트래커
          * GitHub Pages 배포용 단일 파일 완성본
          */
-        const APP_VERSION = '2.6';
+        const APP_VERSION = '2.8';
 
         // 1. 스토리지 키 및 기본값 상수
         const STORAGE_GOALS_KEY = 'greenbite_goals_v2';
@@ -1342,11 +1417,11 @@
         const STORAGE_CSV_SIGNATURES_KEY = 'greenbite_inbody_csv_sigs_v1';
         const STORAGE_FOLDER_WATCH_KEY = 'greenbite_inbody_folder_watch_v1';
         const STORAGE_UPDATED_AT_KEY = 'greenbite_updated_at_v2';
+        const STORAGE_PRESETS_KEY = 'greenbite_presets_v2';
         const STORAGE_GEMINI_KEY = 'greenbite_gemini_api_key_v1';
         const STORAGE_CLOUD_URL_KEY = 'greenbite_cloud_sync_url_v1';
-        const STORAGE_PRESETS_KEY = 'greenbite_presets_v1';
 
-        // Google Sites + Safari 환경에서도 100% 영구 저장하려면 아래 따옴표 안에 본인 Apps Script 웹앱 URL을 넣으세요.
+        // Google Sites 등 외부 임베드에서 재실행 시 자동 복원할 구글 Apps Script URL (선택)
         const DEFAULT_CLOUD_SYNC_URL = "";
 
         const IDB_NAME = 'greenbite_inbody_fs_db';
@@ -1398,13 +1473,13 @@
             { id: 'snack', title: '간식 & 기타', icon: 'fa-apple-whole', color: 'text-rose-500', bg: 'bg-rose-50' }
         ];
 
-        // 2. 이중 영구 저장소 (localStorage + IndexedDB)
+        // 2. 안전한 스토리지 헬퍼 & 이중 영구 저장소 상태
         let storageDiagnostics = {
             localStorageOk: true,
             indexedDbOk: true,
             inIframe: false,
-            lastSavedAt: 0,
-            cloudSyncOk: false
+            cloudSyncOk: false,
+            lastSavedAt: 0
         };
         let idbSaveDebounceTimer = null;
         let cloudSaveDebounceTimer = null;
@@ -3317,14 +3392,19 @@
 
         function updateAiKeyBadgeUi() {
             const btn = document.getElementById('btn-ai-key-status');
-            if (!btn) return;
             const hasKey = Boolean(getSavedGeminiApiKey());
-            if (hasKey) {
-                btn.className = 'px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10px] font-bold flex items-center gap-1 transition';
-                btn.innerHTML = '<i class="fa-solid fa-sparkles text-emerald-600"></i><span>AI 초정밀 모드 ON</span>';
-            } else {
-                btn.className = 'px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 text-slate-600 border border-slate-200 text-[10px] font-bold flex items-center gap-1 transition';
-                btn.innerHTML = '<i class="fa-solid fa-key text-amber-500"></i><span>OCR 모드 · AI 키 설정</span>';
+            if (btn) {
+                if (hasKey) {
+                    btn.className = 'px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10px] font-bold flex items-center gap-1 transition';
+                    btn.innerHTML = '<i class="fa-solid fa-sparkles text-emerald-600"></i><span>AI 초정밀 모드 ON</span>';
+                } else {
+                    btn.className = 'px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 text-slate-600 border border-slate-200 text-[10px] font-bold flex items-center gap-1 transition';
+                    btn.innerHTML = '<i class="fa-solid fa-key text-amber-500"></i><span>OCR 모드 · AI 키 설정</span>';
+                }
+            }
+            const chatBadge = document.getElementById('chatbot-mode-badge');
+            if (chatBadge) {
+                chatBadge.textContent = hasKey ? '✨ AI 연결됨' : '기본 DB · AI 설정';
             }
         }
 
@@ -4989,6 +5069,7 @@
                 'inbody-history-list',
                 'coach-tags-container',
                 'coach-tips-box',
+                'chatbot-messages',
                 'toast-container'
             ];
             dynamicIds.forEach(id => {
@@ -4997,7 +5078,7 @@
             });
 
             // 모든 모달을 닫힌 상태로 정리
-            ['food-modal', 'webcam-modal', 'photo-lightbox-modal', 'goal-modal', 'backup-modal', 'ai-key-modal', 'preset-manager-modal'].forEach(id => {
+            ['food-modal', 'webcam-modal', 'photo-lightbox-modal', 'goal-modal', 'backup-modal', 'ai-key-modal', 'preset-manager-modal', 'nutrition-chatbot-modal'].forEach(id => {
                 const modal = clone.querySelector(`#${id}`);
                 if (modal) {
                     modal.classList.add('hidden');
@@ -5119,6 +5200,7 @@
             if (e.target === document.getElementById('backup-modal')) closeBackupModal();
             if (e.target === document.getElementById('ai-key-modal')) closeAiKeyModal();
             if (e.target === document.getElementById('preset-manager-modal')) closePresetManagerModal();
+            if (e.target === document.getElementById('nutrition-chatbot-modal')) closeNutritionChatbot();
         });
 
         function renderAllDietViews() {
@@ -5243,7 +5325,7 @@
             const TRIGGER_THRESHOLD = 75;
 
             const isAnyModalOpen = () => {
-                return ['food-modal', 'webcam-modal', 'photo-lightbox-modal', 'goal-modal', 'backup-modal', 'ai-key-modal', 'preset-manager-modal']
+                return ['food-modal', 'webcam-modal', 'photo-lightbox-modal', 'goal-modal', 'backup-modal', 'ai-key-modal', 'preset-manager-modal', 'nutrition-chatbot-modal']
                     .some(id => {
                         const el = document.getElementById(id);
                         return el && !el.classList.contains('hidden');
@@ -5298,6 +5380,463 @@
                 }
                 pullDistance = 0;
             }, { passive: true });
+        }
+
+        // 13. 영양 상담 AI 챗봇 (Gemini AI + 내장 한국 음식 DB & 원클릭 식단 추가)
+        let chatbotHistory = [];
+        let chatbotBusy = false;
+        let chatbotFoodCardsCache = [];
+
+        // 오프라인/기본 모드용 한국 인기 음식 영양 데이터베이스 (1회 기준)
+        const LOCAL_NUTRITION_DB = [
+            { keys: ['팥 붕어빵', '팥붕어빵', '붕어빵'], name: '팥 붕어빵', unit: '개', calories: 140, carbs: 28, protein: 3, fat: 1.8, note: '일반 노점 1개(약 75g) 기준, 당류 약 9g' },
+            { keys: ['슈크림 붕어빵', '슈붕'], name: '슈크림 붕어빵', unit: '개', calories: 170, carbs: 26, protein: 3.5, fat: 5.5, note: '1개 기준, 팥보다 지방·당류가 다소 높음' },
+            { keys: ['미니 붕어빵'], name: '미니 붕어빵', unit: '개', calories: 70, carbs: 14, protein: 1.5, fat: 0.9, note: '한입 크기 1개 기준' },
+            { keys: ['호떡'], name: '꿀 호떡', unit: '개', calories: 250, carbs: 42, protein: 4, fat: 7.5, note: '1개 기준' },
+            { keys: ['떡볶이'], name: '떡볶이', unit: '인분', calories: 380, carbs: 74, protein: 9, fat: 4.5, note: '1인분(약 200g) 기준' },
+            { keys: ['순대'], name: '순대', unit: '인분', calories: 350, carbs: 46, protein: 16, fat: 11, note: '1인분(200g) 기준' },
+            { keys: ['어묵', '오뎅'], name: '어묵 꼬치', unit: '개', calories: 95, carbs: 13, protein: 6.5, fat: 1.8, note: '1꼬치 기준' },
+            { keys: ['김밥'], name: '야채 김밥', unit: '줄', calories: 420, carbs: 68, protein: 13, fat: 11, note: '1줄 기준' },
+            { keys: ['참치김밥', '참치 김밥'], name: '참치 김밥', unit: '줄', calories: 520, carbs: 66, protein: 20, fat: 19, note: '1줄 기준 (마요네즈 포함)' },
+            { keys: ['라면', '신라면', '진라면'], name: '라면 (국물 포함)', unit: '개', calories: 500, carbs: 79, protein: 10, fat: 16, note: '1봉지 기준 (국물 남기면 나트륨·지방 감소)' },
+            { keys: ['숙성회', '사시미', '회 무한리필', '회'], name: '숙성 사시미 (회)', unit: '인분', calories: 300, carbs: 1.5, protein: 40, fat: 14, note: '1인분(약 15~18점, 200g) 고단백 기준' },
+            { keys: ['초밥', '스시'], name: '초밥 (모둠)', unit: '피스', calories: 65, carbs: 10, protein: 3.5, fat: 1.2, note: '1피스 기준 (10피스 약 650kcal)' },
+            { keys: ['제육덮밥', '제육볶음', '제육'], name: '제육덮밥', unit: '인분', calories: 720, carbs: 86, protein: 32, fat: 26, note: '밥 포함 1인분 기준' },
+            { keys: ['돈까스', '돈가스'], name: '등심 돈까스', unit: '인분', calories: 680, carbs: 55, protein: 28, fat: 38, note: '소스 포함 1인분 기준' },
+            { keys: ['비빔밥'], name: '야채 비빔밥', unit: '인분', calories: 560, carbs: 84, protein: 19, fat: 15, note: '계란후라이·참기름 포함 1인분' },
+            { keys: ['김치볶음밥', '볶음밥'], name: '김치볶음밥', unit: '인분', calories: 610, carbs: 86, protein: 16, fat: 21, note: '1인분 기준' },
+            { keys: ['국밥', '순대국', '돼지국밥'], name: '순대/돼지 국밥 (밥 포함)', unit: '인분', calories: 690, carbs: 78, protein: 32, fat: 26, note: '공기밥 1공기 포함 기준' },
+            { keys: ['삼겹살'], name: '삼겹살 구이', unit: '인분', calories: 660, carbs: 0, protein: 34, fat: 58, note: '생고기 1인분(200g) 기준' },
+            { keys: ['치킨', '후라이드', '후라이드치킨'], name: '후라이드 치킨', unit: '조각', calories: 250, carbs: 11, protein: 19, fat: 14, note: '1조각 기준 (반마리 약 1,000kcal)' },
+            { keys: ['양념치킨'], name: '양념 치킨', unit: '조각', calories: 290, carbs: 21, protein: 18, fat: 15, note: '1조각 기준' },
+            { keys: ['피자'], name: '콤비네이션 피자', unit: '조각', calories: 295, carbs: 34, protein: 12, fat: 12, note: 'L사이즈 1조각 기준' },
+            { keys: ['햄버거', '버거'], name: '불고기/치즈 버거', unit: '개', calories: 480, carbs: 46, protein: 22, fat: 23, note: '단품 1개 기준' },
+            { keys: ['짜장면', '자장면'], name: '짜장면', unit: '그릇', calories: 780, carbs: 125, protein: 22, fat: 20, note: '1그릇 기준' },
+            { keys: ['짬뽕'], name: '짬뽕', unit: '그릇', calories: 680, carbs: 96, protein: 28, fat: 19, note: '1그릇 기준' },
+            { keys: ['칼국수'], name: '바지락 칼국수', unit: '그릇', calories: 520, carbs: 92, protein: 21, fat: 7, note: '1그릇 기준' },
+            { keys: ['냉면', '물냉면'], name: '물냉면', unit: '그릇', calories: 480, carbs: 95, protein: 15, fat: 4, note: '1그릇 기준' },
+            { keys: ['비빔냉면'], name: '비빔냉면', unit: '그릇', calories: 560, carbs: 108, protein: 15, fat: 7, note: '1그릇 기준' },
+            { keys: ['샐러드', '닭가슴살 샐러드'], name: '닭가슴살 샐러드', unit: '개', calories: 280, carbs: 18, protein: 30, fat: 9, note: '가벼운 드레싱 포함 기준' },
+            { keys: ['포케'], name: '연어/참치 포케', unit: '개', calories: 470, carbs: 50, protein: 28, fat: 16, note: '현미밥 포함 1그릇 기준' },
+            { keys: ['닭가슴살'], name: '닭가슴살 (100g)', unit: '팩', calories: 115, carbs: 1.5, protein: 24, fat: 1.5, note: '100g 1팩 기준' },
+            { keys: ['삶은 계란', '계란', '달걀'], name: '삶은 계란', unit: '개', calories: 78, carbs: 0.6, protein: 6.3, fat: 5.3, note: '중란 1개 기준' },
+            { keys: ['고구마'], name: '군/찐 고구마 (중)', unit: '개', calories: 195, carbs: 45, protein: 2.2, fat: 0.3, note: '1개(150g) 기준' },
+            { keys: ['바나나'], name: '바나나 (중)', unit: '개', calories: 105, carbs: 27, protein: 1.3, fat: 0.4, note: '1개 기준' },
+            { keys: ['사과'], name: '사과 (중)', unit: '개', calories: 115, carbs: 30, protein: 0.6, fat: 0.3, note: '1개(약 220g) 기준' },
+            { keys: ['그릭요거트', '요거트'], name: '무가당 그릭요거트', unit: '회', calories: 135, carbs: 7, protein: 14, fat: 5.5, note: '150g 기준' },
+            { keys: ['아메리카노', '아아'], name: '아메리카노', unit: '잔', calories: 10, carbs: 1.5, protein: 0.5, fat: 0, note: 'Tall/Regular 1잔 기준' },
+            { keys: ['카페라떼', '라떼'], name: '카페라떼 (우유)', unit: '잔', calories: 165, carbs: 13, protein: 8.5, fat: 8.5, note: '일반 우유 1잔 기준' },
+            { keys: ['바닐라라떼', '바닐라 라떼'], name: '바닐라 라떼', unit: '잔', calories: 255, carbs: 35, protein: 8, fat: 8.5, note: '시럽 포함 1잔 기준' },
+            { keys: ['프로틴', '단백질 쉐이크', '쉐이크'], name: '프로틴 쉐이크', unit: '잔', calories: 145, carbs: 5, protein: 25, fat: 2.5, note: '1스쿱 물 기준' },
+            { keys: ['소주'], name: '소주', unit: '병', calories: 400, carbs: 0, protein: 0, fat: 0, note: '1병(360ml) 알코올 열량 기준 (1잔 약 57kcal)' },
+            { keys: ['맥주', '생맥주'], name: '맥주 (500ml)', unit: '잔', calories: 230, carbs: 18, protein: 2, fat: 0, note: '500cc 1잔 기준' },
+            { keys: ['하이볼'], name: '하이볼', unit: '잔', calories: 160, carbs: 15, protein: 0, fat: 0, note: '토닉워터 기준 (탄산수 사용 시 약 95kcal)' },
+            { keys: ['현미밥'], name: '현미밥', unit: '공기', calories: 310, carbs: 66, protein: 6.5, fat: 2.2, note: '1공기(210g) 기준' },
+            { keys: ['흰쌀밥', '쌀밥', '공기밥', '밥'], name: '흰쌀밥', unit: '공기', calories: 315, carbs: 70, protein: 5.5, fat: 0.8, note: '1공기(210g) 기준' }
+        ];
+
+        function openNutritionChatbot() {
+            const modal = document.getElementById('nutrition-chatbot-modal');
+            if (!modal) return;
+
+            // 현재 시간대에 맞춰 기본 끼니 자동 선택
+            const hour = new Date().getHours();
+            const mealSel = document.getElementById('chatbot-target-meal');
+            if (mealSel) {
+                if (hour >= 5 && hour < 10) mealSel.value = 'breakfast';
+                else if (hour >= 11 && hour < 15) mealSel.value = 'lunch';
+                else if (hour >= 17 && hour < 21) mealSel.value = 'dinner';
+                else mealSel.value = 'snack';
+            }
+
+            updateAiKeyBadgeUi();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (chatbotHistory.length === 0) {
+                appendChatbotMessage('bot',
+                    '안녕하세요! 🥗 궁금한 음식의 영양성분이나 외식 입력 팁을 물어보세요.\n예) "팥 붕어빵 3개 영양정보?", "사시미 무한리필 어떻게 입력해?", "오늘 남은 칼로리 추천"',
+                    []
+                );
+            }
+            setTimeout(() => {
+                const input = document.getElementById('chatbot-input');
+                if (input) input.focus();
+            }, 80);
+        }
+
+        function closeNutritionChatbot() {
+            const modal = document.getElementById('nutrition-chatbot-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function resetChatbotHistory() {
+            chatbotHistory = [];
+            chatbotFoodCardsCache = [];
+            const box = document.getElementById('chatbot-messages');
+            if (box) box.innerHTML = '';
+            appendChatbotMessage('bot', '대화를 초기화했습니다! 궁금한 음식 이름과 수량을 입력해보세요 😊', []);
+        }
+
+        function sendQuickChatbotPrompt(text) {
+            const input = document.getElementById('chatbot-input');
+            if (input) input.value = text;
+            handleChatbotSubmit(new Event('submit'));
+        }
+
+        function getTodaySummaryForChatbot() {
+            const dateKey = formatDateKey(currentDate);
+            const dayLog = getDayLog(dateKey);
+            let totalCal = 0, totalCarbs = 0, totalProtein = 0, totalFat = 0;
+            Object.values(dayLog.meals || {}).forEach(arr => {
+                (arr || []).forEach(item => {
+                    totalCal += Number(item.calories) || 0;
+                    totalCarbs += Number(item.carbs) || 0;
+                    totalProtein += Number(item.protein) || 0;
+                    totalFat += Number(item.fat) || 0;
+                });
+            });
+            return {
+                totalCal: Math.round(totalCal),
+                totalCarbs: Math.round(totalCarbs * 10) / 10,
+                totalProtein: Math.round(totalProtein * 10) / 10,
+                totalFat: Math.round(totalFat * 10) / 10,
+                remainingCal: Math.round(goals.calories - totalCal),
+                remainingProtein: Math.max(0, Math.round(goals.protein - totalProtein))
+            };
+        }
+
+        function appendChatbotMessage(role, text, foods = []) {
+            const container = document.getElementById('chatbot-messages');
+            if (!container) return;
+
+            chatbotHistory.push({ role, text });
+
+            const wrapper = document.createElement('div');
+            wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+            if (role === 'user') {
+                wrapper.innerHTML = `
+                    <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-mint-500 text-white text-xs sm:text-sm font-medium shadow-2xs whitespace-pre-wrap leading-relaxed">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            } else {
+                const foodCardsHtml = (Array.isArray(foods) && foods.length > 0)
+                    ? `<div class="mt-2.5 space-y-2">
+                        ${foods.map(f => {
+                            const cardIdx = chatbotFoodCardsCache.length;
+                            chatbotFoodCardsCache.push({
+                                name: String(f.name || '음식').trim(),
+                                calories: Math.max(0, Math.round(Number(f.calories) || 0)),
+                                carbs: Math.max(0, Math.round((Number(f.carbs) || 0) * 10) / 10),
+                                protein: Math.max(0, Math.round((Number(f.protein) || 0) * 10) / 10),
+                                fat: Math.max(0, Math.round((Number(f.fat) || 0) * 10) / 10),
+                                memo: String(f.serving || f.note || '').trim()
+                            });
+                            const item = chatbotFoodCardsCache[cardIdx];
+                            return `
+                                <div class="bg-mint-50/80 border border-mint-200 rounded-xl p-2.5 space-y-1.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+                                            ${item.memo ? `<div class="text-[10px] text-slate-500">${escapeHtml(item.memo)}</div>` : ''}
+                                        </div>
+                                        <span class="text-xs font-extrabold text-mint-700 shrink-0">${item.calories.toLocaleString()} kcal</span>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-mint-200/60">
+                                        <div class="flex items-center gap-2 text-[10px] font-bold">
+                                            <span class="text-amber-600">탄 ${item.carbs}g</span>
+                                            <span class="text-mint-700">단 ${item.protein}g</span>
+                                            <span class="text-rose-500">지 ${item.fat}g</span>
+                                        </div>
+                                        <button type="button" onclick="addChatbotFoodToDiet(${cardIdx}, this)"
+                                            class="px-2.5 py-1 rounded-lg bg-mint-500 hover:bg-mint-600 text-white text-[11px] font-bold flex items-center gap-1 shadow-2xs transition shrink-0">
+                                            <i class="fa-solid fa-plus text-[10px]"></i> 식단에 추가
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                       </div>`
+                    : '';
+
+                wrapper.innerHTML = `
+                    <div class="max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white border border-slate-200/80 text-slate-700 text-xs sm:text-sm shadow-2xs leading-relaxed">
+                        <div class="whitespace-pre-wrap">${escapeHtml(text)}</div>
+                        ${foodCardsHtml}
+                    </div>
+                `;
+            }
+
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addChatbotFoodToDiet(cardIdx, btnEl) {
+            const food = chatbotFoodCardsCache[cardIdx];
+            if (!food) return;
+            const mealSelect = document.getElementById('chatbot-target-meal');
+            const mealType = (mealSelect && mealSelect.value) || 'lunch';
+            const dateKey = formatDateKey(currentDate);
+            const dayLog = getDayLog(dateKey);
+
+            dayLog.meals[mealType].push({
+                id: Date.now() + Math.random().toString(36).substr(2, 5),
+                name: food.name,
+                calories: food.calories,
+                carbs: food.carbs,
+                protein: food.protein,
+                fat: food.fat,
+                time: formatCurrentTimeKor(),
+                photo: null,
+                memo: food.memo ? `[챗봇] ${food.memo}` : '영양 챗봇으로 추가'
+            });
+
+            saveStorage(STORAGE_LOGS_KEY, allLogs);
+            renderDashboard();
+            renderMeals();
+
+            const mealNames = { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' };
+            if (btnEl) {
+                btnEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center gap-1 shrink-0';
+                btnEl.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i> 추가됨';
+            }
+            showToast(`${mealNames[mealType]}에 '${food.name}' (${food.calories}kcal) 기록 완료!`);
+        }
+
+        // 내장 한국 음식 DB + 수량 파싱 + 남은 칼로리 맞춤 추천 폴백 엔진
+        function generateLocalChatbotReply(query) {
+            const q = String(query || '').trim();
+            const qLower = q.toLowerCase();
+            const summary = getTodaySummaryForChatbot();
+
+            // 1) 오늘 남은 칼로리 / 메뉴 추천 질문
+            if (/(남은|추천|뭐\s*먹|메뉴|저녁|점심|간식).*(추천|먹을까|먹지|괜찮|칼로리)/.test(q) || /남은\s*칼로리/.test(q)) {
+                if (summary.remainingCal <= 0) {
+                    return {
+                        reply: `오늘 목표(${goals.calories.toLocaleString()}kcal)를 이미 ${Math.abs(summary.remainingCal).toLocaleString()}kcal 초과한 상태예요.\n추가 식사는 멈추고 물이나 무가당 차로 마무리하는 걸 추천합니다! 💧`,
+                        foods: []
+                    };
+                }
+                const candidates = [
+                    { name: '닭가슴살 샐러드', calories: 280, carbs: 18, protein: 30, fat: 9, serving: '가벼운 고단백 추천' },
+                    { name: '그릭요거트 + 바나나 1개', calories: 240, carbs: 34, protein: 15, fat: 6, serving: '간식/가벼운 식사 추천' },
+                    { name: '연어 포케 샐러드', calories: 460, carbs: 48, protein: 28, fat: 16, serving: '균형 잡힌 한 끼 추천' },
+                    { name: '현미밥 1공기 + 닭가슴살 1팩', calories: 425, carbs: 67.5, protein: 30.5, fat: 3.7, serving: '든든한 다이어트 정식' }
+                ].filter(c => c.calories <= summary.remainingCal + 80).slice(0, 2);
+
+                const pick = candidates.length > 0 ? candidates : [{ name: '삶은 계란 2개', calories: 155, carbs: 1.2, protein: 12.6, fat: 10.6, serving: '저열량 고단백 추천' }];
+                return {
+                    reply: `현재 남은 칼로리는 ${summary.remainingCal.toLocaleString()}kcal, 남은 단백질은 약 ${summary.remainingProtein}g입니다.\n부담 없이 균형을 맞추기 좋은 아래 메뉴를 추천해드려요!`,
+                    foods: pick
+                };
+            }
+
+            // 2) 사시미/회 무한리필 질문 특화 응답
+            if (/(무한리필|숙성회|사시미)/.test(q)) {
+                return {
+                    reply: '사시미 무한리필은 회 본품(보통 2~2.5인분)과 곁들임(초밥밥·튀김·매운탕·주류)을 나눠서 기록하면 가장 정확해요!\n아래 버튼으로 드신 항목만 골라 바로 기록해보세요.',
+                    foods: [
+                        { name: '숙성 사시미 무한리필 (약 2.5인분)', calories: 750, carbs: 3, protein: 95, fat: 35, serving: '약 35~45점 기준 고단백' },
+                        { name: '매운탕/지리 1그릇', calories: 300, carbs: 15, protein: 28, fat: 12, serving: '국물 요리 곁들임 기준' }
+                    ]
+                };
+            }
+
+            // 3) 수량 배수 추출 (예: 3개, 2.5인분, 반마리, 절반, 200g)
+            let multiplier = 1;
+            let qtyLabel = '';
+            const numUnitMatch = q.match(/(\d+(?:\.\d+)?)\s*(개|인분|줄|그릇|잔|조각|피스|병|팩|공기|마리|스쿱)/);
+            if (numUnitMatch) {
+                multiplier = parseFloat(numUnitMatch[1]);
+                qtyLabel = `${numUnitMatch[1]}${numUnitMatch[2]}`;
+                if (numUnitMatch[2] === '마리' && /치킨/.test(q)) {
+                    multiplier = multiplier * 8; // 치킨 1마리 약 8조각 환산
+                }
+            } else if (/반\s*마리/.test(q) && /치킨/.test(q)) {
+                multiplier = 4;
+                qtyLabel = '반마리';
+            } else if (/(반\s*개|절반|반\s*공기|반\s*인분)/.test(q)) {
+                multiplier = 0.5;
+                qtyLabel = '0.5인분(절반)';
+            }
+
+            // 4) 내장 DB + 사용자가 등록한 자주 먹는 음식 매칭
+            const matched = [];
+            for (const item of LOCAL_NUTRITION_DB) {
+                if (item.keys.some(k => qLower.includes(k.toLowerCase()))) {
+                    matched.push(item);
+                }
+            }
+
+            // 더 구체적인 키워드(예: '팥 붕어빵' > '붕어빵') 우선 선택
+            if (matched.length > 0) {
+                const best = matched[0];
+                const cal = Math.round(best.calories * multiplier);
+                const carbs = Math.round(best.carbs * multiplier * 10) / 10;
+                const protein = Math.round(best.protein * multiplier * 10) / 10;
+                const fat = Math.round(best.fat * multiplier * 10) / 10;
+                const displayName = qtyLabel ? `${best.name} ${qtyLabel}` : `${best.name} 1${best.unit}`;
+
+                return {
+                    reply: `📌 ${displayName}의 평균 영양정보입니다.\n• 칼로리: 약 ${cal.toLocaleString()} kcal\n• 탄수화물 ${carbs}g · 단백질 ${protein}g · 지방 ${fat}g\n(${best.note})`,
+                    foods: [{
+                        name: displayName,
+                        calories: cal,
+                        carbs,
+                        protein,
+                        fat,
+                        serving: best.note
+                    }]
+                };
+            }
+
+            // 사용자 프리셋에서 검색
+            const presetHit = (foodPresets || []).find(p => qLower.includes(p.name.split(' ')[0].toLowerCase()));
+            if (presetHit) {
+                const cal = Math.round(presetHit.calories * multiplier);
+                const carbs = Math.round(presetHit.carbs * multiplier * 10) / 10;
+                const protein = Math.round(presetHit.protein * multiplier * 10) / 10;
+                const fat = Math.round(presetHit.fat * multiplier * 10) / 10;
+                const displayName = qtyLabel ? `${presetHit.name} (${qtyLabel})` : presetHit.name;
+                return {
+                    reply: `등록된 자주 먹는 음식에서 '${presetHit.name}' 정보를 찾았어요!`,
+                    foods: [{ name: displayName, calories: cal, carbs, protein, fat, serving: '내 자주 먹는 음식 기준' }]
+                };
+            }
+
+            return {
+                reply: `'${q}'에 대한 정확한 항목이 기본 오프라인 DB에 없어요.\n상단 [기본 DB · AI 설정]에서 무료 Gemini AI 키를 연결하시면 전 세계 모든 음식·프랜차이즈 메뉴의 영양성분을 실시간으로 계산해드립니다! ✨`,
+                foods: []
+            };
+        }
+
+        async function callGeminiNutritionChatbot(userMessage) {
+            const summary = getTodaySummaryForChatbot();
+            const savedKey = getSavedGeminiApiKey();
+
+            const systemPrompt = [
+                '당신은 친절하고 정확한 한국인 임상 영양사 챗봇입니다.',
+                '사용자가 음식의 영양성분(칼로리, 탄수화물, 단백질, 지방)이나 외식 기록 방법, 메뉴 추천을 물어보면 간결하고 이해하기 쉽게 한국어로 답하세요.',
+                '구체적인 음식/메뉴가 언급되거나 추천하는 경우 반드시 foods 배열에 실제 기록 가능한 항목(name, calories, carbs, protein, fat, serving)을 숫자로 포함하세요.',
+                '불필요한 마크다운 기호(** 등)는 쓰지 말고 줄바꿈과 이모지로 깔끔하게 작성하세요.'
+            ].join(' ');
+
+            const contextMsg = [
+                `[사용자 오늘 현황] 목표 ${goals.calories}kcal (단백질 ${goals.protein}g) / 현재 섭취 ${summary.totalCal}kcal (단백질 ${summary.totalProtein}g) / 남은 칼로리 ${summary.remainingCal}kcal`,
+                `[사용자 질문] ${userMessage}`
+            ].join('\n');
+
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: contextMsg }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            reply: { type: 'STRING' },
+                            foods: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        name: { type: 'STRING' },
+                                        calories: { type: 'NUMBER' },
+                                        carbs: { type: 'NUMBER' },
+                                        protein: { type: 'NUMBER' },
+                                        fat: { type: 'NUMBER' },
+                                        serving: { type: 'STRING' }
+                                    },
+                                    required: ['name', 'calories', 'carbs', 'protein', 'fat']
+                                }
+                            }
+                        },
+                        required: ['reply']
+                    }
+                }
+            };
+
+            const attempts = savedKey
+                ? [
+                    { model: 'gemini-2.5-flash', key: savedKey },
+                    { model: 'gemini-2.0-flash', key: savedKey },
+                    { model: 'gemini-3-flash-preview', key: savedKey }
+                ]
+                : [
+                    { model: 'gemini-3-flash-preview', key: '' }
+                ];
+
+            for (const cfg of attempts) {
+                try {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) continue;
+                    const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+                    const parsed = JSON.parse(cleaned);
+                    if (parsed && parsed.reply) return parsed;
+                } catch (err) {
+                    // 다음 모델 또는 로컬 DB 폴백
+                }
+            }
+            throw new Error('AI 챗봇 호출 불가');
+        }
+
+        async function handleChatbotSubmit(event) {
+            if (event) event.preventDefault();
+            if (chatbotBusy) return;
+
+            const input = document.getElementById('chatbot-input');
+            const sendBtn = document.getElementById('chatbot-send-btn');
+            const messagesBox = document.getElementById('chatbot-messages');
+            const userText = (input ? input.value : '').trim();
+            if (!userText) return;
+
+            input.value = '';
+            appendChatbotMessage('user', userText);
+
+            chatbotBusy = true;
+            if (sendBtn) sendBtn.disabled = true;
+
+            // 로딩 말풍선 표시
+            const loadingEl = document.createElement('div');
+            loadingEl.id = 'chatbot-loading-bubble';
+            loadingEl.className = 'flex justify-start';
+            loadingEl.innerHTML = `
+                <div class="px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white border border-mint-100 text-xs text-mint-700 font-semibold flex items-center gap-2 shadow-2xs">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <span>영양성분을 계산하고 있어요...</span>
+                </div>
+            `;
+            if (messagesBox) {
+                messagesBox.appendChild(loadingEl);
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            }
+
+            let responseObj = null;
+            try {
+                responseObj = await callGeminiNutritionChatbot(userText);
+            } catch (err) {
+                responseObj = generateLocalChatbotReply(userText);
+            }
+
+            loadingEl.remove();
+            appendChatbotMessage('bot', responseObj.reply, responseObj.foods || []);
+
+            chatbotBusy = false;
+            if (sendBtn) sendBtn.disabled = false;
+            if (input) input.focus();
         }
 
         if (document.readyState === 'loading') {
