@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#ecfdf5">
   <link rel="apple-touch-icon" href="./icon.png">
   <link rel="icon" type="image/png" href="./icon.png">
-  <title>그린바이트 (GreenBite) v3.1</title>
+  <title>그린바이트 (GreenBite) v3.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -67,7 +67,7 @@
       <div>
         <div class="flex items-center gap-1.5">
           <h1 class="text-lg font-extrabold text-emerald-950 leading-tight">그린바이트</h1>
-          <span id="appVersionBadge" class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md">v3.1</span>
+          <span id="appVersionBadge" class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md">v3.2</span>
         </div>
         <p class="text-[11px] text-emerald-700/80">AI 식단 · 영양 · 인바디 트래커</p>
       </div>
@@ -152,7 +152,7 @@
         <div class="flex items-center gap-3 text-left">
           <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">🍽️</div>
           <div>
-            <div class="font-bold text-sm">음식 사진 AI 자동 분석 <span class="text-[10px] bg-white/25 px-1.5 py-0.5 rounded-md ml-1">NEW</span></div>
+            <div class="font-bold text-sm">음식 사진 AI 자동 분석 <span class="text-[10px] bg-white/25 px-1.5 py-0.5 rounded-md ml-1">v3.2</span></div>
             <div class="text-[11px] text-emerald-50">사진 한 장으로 칼로리·탄단지 자동 계산</div>
           </div>
         </div>
@@ -335,7 +335,7 @@
     </button>
   </nav>
 
-  <!-- ==================== MODAL 1: 음식 사진 AI 분석 (v3.1 핵심) ==================== -->
+  <!-- ==================== MODAL 1: 음식 사진 AI 분석 ==================== -->
   <div id="foodPhotoModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-3.5">
       <div class="flex items-center justify-between">
@@ -520,12 +520,18 @@
 
       <!-- Gemini API Key -->
       <div class="space-y-1.5 bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
-        <div class="text-xs font-bold text-emerald-900">🔑 Gemini API 키 (브라우저 로컬 전용)</div>
-        <p class="text-[11px] text-emerald-700">음식 사진 AI 분석, 영양성분표 스캔, 챗봇에 사용되며 내 기기에만 안전하게 저장됩니다.</p>
-        <div class="flex gap-1.5">
-          <input type="password" id="settingApiKey" placeholder="AIza..." class="flex-1 p-2 bg-white border border-emerald-200 rounded-xl text-xs">
-          <button onclick="saveApiKey()" class="bg-emerald-600 text-white text-xs font-bold px-3 rounded-xl">저장</button>
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-bold text-emerald-900">🔑 Gemini API 키 (브라우저 로컬 전용)</div>
+          <span class="text-[10px] font-semibold text-emerald-700">AQ. / AIza 모두 지원</span>
         </div>
+        <p class="text-[11px] text-emerald-700">gemini-3.8-flash 우선 호출 · x-goog-api-key 헤더 인증</p>
+        <div class="flex gap-1.5">
+          <input type="password" id="settingApiKey" placeholder="AQ.... 또는 AIza..." class="flex-1 p-2 bg-white border border-emerald-200 rounded-xl text-xs">
+          <button onclick="saveApiKey()" class="bg-emerald-600 text-white text-xs font-bold px-3 rounded-xl active:scale-95">저장</button>
+        </div>
+        <button onclick="testGeminiApiKey()" id="btnTestApiKey" class="w-full mt-1 py-1.5 bg-white border border-emerald-300 text-emerald-800 rounded-xl text-[11px] font-bold active:scale-95">
+          🧪 API 키 연결 테스트
+        </button>
       </div>
 
       <!-- Google Drive Apps Script Sync -->
@@ -539,7 +545,7 @@
           <button onclick="syncFromCloud()" id="btnCloudLoad" class="py-2.5 bg-sky-600 text-white rounded-xl text-xs font-bold active:scale-95">⬇️ 클라우드 불러오기</button>
           <button onclick="syncToCloud()" id="btnCloudSave" class="py-2.5 bg-white border border-sky-300 text-sky-700 rounded-xl text-xs font-bold active:scale-95">⬆️ 클라우드 업로드</button>
         </div>
-        <p class="text-[10px] text-sky-700/80">기존 `greenbite_cloud_backup.json` 형식과 100% 호환됩니다.</p>
+        <p class="text-[10px] text-sky-700/80">안전장치: 로컬 식단·인바디가 0건일 때는 빈 데이터 업로드를 자동 차단합니다.</p>
       </div>
 
       <!-- JSON Backup / Restore -->
@@ -582,6 +588,7 @@
     ];
     const IDB_NAME = 'GreenBiteDB';
     const IDB_STORE = 'snapshots';
+    const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
 
     const DEFAULT_PRESETS = [
       { name: '현미밥 1공기 (210g)', calories: 310, carbs: 66, protein: 6.5, fat: 2.2, emoji: '🍚' },
@@ -619,7 +626,7 @@
         protein: 171,
         fat: 51
       },
-      allLogs: {}, // { 'YYYY-MM-DD': { waterCups: 0, meals: { breakfast: [], lunch: [], dinner: [], snack: [] } } }
+      allLogs: {},
       inbodyHistory: [],
       foodPresets: [...DEFAULT_PRESETS]
     };
@@ -648,6 +655,20 @@
       return 'snack';
     }
 
+    function getStateStats(state = appState) {
+      const dayKeys = Object.keys(state.allLogs || {});
+      let totalMeals = 0;
+      let activeDays = 0;
+      for (const d of dayKeys) {
+        const m = state.allLogs[d]?.meals || {};
+        const cnt = (m.breakfast?.length || 0) + (m.lunch?.length || 0) + (m.dinner?.length || 0) + (m.snack?.length || 0);
+        totalMeals += cnt;
+        if (cnt > 0 || (state.allLogs[d]?.waterCups || 0) > 0) activeDays++;
+      }
+      const inbodyCount = (state.inbodyHistory || []).length;
+      return { dayCount: dayKeys.length, activeDays, totalMeals, inbodyCount };
+    }
+
     // ==================== 1. SCHEMA NORMALIZER (v2 & v3 완벽 병합/복구) ====================
     function unwrapPayload(raw) {
       let obj = raw;
@@ -655,7 +676,6 @@
         try { obj = JSON.parse(obj); } catch (e) { return null; }
       }
       if (!obj || typeof obj !== 'object') return null;
-      // Apps Script wrapper 대응: { status/ok/success, data/backup/payload/content }
       for (const k of ['data', 'backup', 'payload', 'content', 'result']) {
         if (obj[k] && !obj.allLogs && !obj.days) {
           let inner = obj[k];
@@ -702,7 +722,6 @@
       }
 
       const allLogs = {};
-      // 1) Canonical v2 allLogs
       if (src.allLogs && typeof src.allLogs === 'object') {
         for (const [dateStr, log] of Object.entries(src.allLogs)) {
           if (!log || typeof log !== 'object') continue;
@@ -718,7 +737,6 @@
           allLogs[dateStr] = { waterCups, meals: normMeals };
         }
       }
-      // 2) v3.0 temporary days format (if any exists locally)
       if (src.days && typeof src.days === 'object') {
         for (const [dateStr, day] of Object.entries(src.days)) {
           if (!day || typeof day !== 'object') continue;
@@ -839,7 +857,6 @@
       }
       const candidates = [];
 
-      // 1. Check IndexedDB
       try {
         const db = await openIDB();
         const idbVal = await new Promise((resolve) => {
@@ -852,7 +869,6 @@
         if (normIdb) candidates.push(normIdb);
       } catch (e) {}
 
-      // 2. Check all known & unknown localStorage keys
       const keysToTry = new Set(LEGACY_STORAGE_KEYS);
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -868,14 +884,14 @@
       }
 
       if (candidates.length > 0) {
-        // Pick candidate with most logged days, or most recent updatedAt
         candidates.sort((a, b) => {
-          const daysDiff = Object.keys(b.allLogs).length - Object.keys(a.allLogs).length;
-          if (daysDiff !== 0) return daysDiff;
+          const statsA = getStateStats(a);
+          const statsB = getStateStats(b);
+          if (statsB.totalMeals !== statsA.totalMeals) return statsB.totalMeals - statsA.totalMeals;
+          if (statsB.activeDays !== statsA.activeDays) return statsB.activeDays - statsA.activeDays;
           return (b.updatedAt || 0) - (a.updatedAt || 0);
         });
         appState = candidates[0];
-        // Clean up temporary v3.0 key if present
         if (localStorage.getItem('greenbite_state_v2')) {
           try { localStorage.removeItem('greenbite_state_v2'); } catch (e) {}
         }
@@ -887,8 +903,6 @@
     async function initApp() {
       await hydrateState();
       document.getElementById('appVersionBadge').textContent = 'v' + APP_VERSION;
-
-      // Default to latest logged date if today has 0 logs and recent logs exist? No, keep today, user can navigate easily
       document.getElementById('datePicker').value = currentDate;
       document.getElementById('ibDate').value = currentDate;
 
@@ -1024,7 +1038,6 @@
         fat: acc.fat + (Number(m.fat) || 0)
       }), { cal: 0, carb: 0, prot: 0, fat: 0 });
 
-      // Ring
       const pct = Math.min(totals.cal / (goals.calories || 2000), 1);
       const circ = 263.89;
       const ring = document.getElementById('calRing');
@@ -1042,7 +1055,6 @@
       document.getElementById('protBar').style.width = Math.min((totals.prot / (goals.protein || 1)) * 100, 100) + '%';
       document.getElementById('fatBar').style.width = Math.min((totals.fat / (goals.fat || 1)) * 100, 100) + '%';
 
-      // Coaching
       const banner = document.getElementById('coachingBanner');
       const cText = document.getElementById('coachingText');
       if (totals.cal === 0) {
@@ -1059,14 +1071,12 @@
         cText.textContent = `남은 목표: ${remain}kcal (단백질 ${protRemain}g 더 채우면 좋아요!)`;
       }
 
-      // Water
       const cups = Number(day.waterCups) || 0;
       const waterGoal = Math.round((Number(appState.profile.weight) || 80) * 33);
       document.getElementById('waterCurrent').textContent = cups * 250;
       document.getElementById('waterGoal').textContent = waterGoal;
       document.getElementById('waterCupsText').textContent = cups;
 
-      // Meals grouped
       const container = document.getElementById('mealsContainer');
       const types = [
         { key: 'breakfast', label: '아침', icon: '🌅' },
@@ -1113,7 +1123,6 @@
         `;
       }).join('');
 
-      // Photo feed
       const photos = allItems.filter(m => m.photo);
       const feedSec = document.getElementById('photoFeedSection');
       if (photos.length > 0) {
@@ -1149,11 +1158,89 @@
       openModal('lightboxModal');
     }
 
-    // ==================== 6. 음식 사진 AI 자동 분석 (v3.1) ====================
+    // ==================== 6. GEMINI API CLIENT (v3.2: AQ. 키 헤더 인증 + 3.8-flash + 상세 오류 표시) ====================
     function getGeminiApiKey() {
-      return localStorage.getItem('gb_gemini_key') || localStorage.getItem('gemini_api_key') || '';
+      const raw = localStorage.getItem('gb_gemini_key') || localStorage.getItem('gemini_api_key') || '';
+      return raw.replace(/\s+/g, '').trim();
     }
 
+    async function callGeminiVisionJson(apiKey, prompt, base64Image) {
+      const cleanKey = String(apiKey || '').replace(/\s+/g, '').trim();
+      if (!cleanKey) throw new Error('Gemini API 키가 비어 있습니다.');
+
+      const errors = [];
+      for (const model of GEMINI_MODELS) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+        const body = {
+          contents: [{
+            parts: base64Image
+              ? [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Image } }]
+              : [{ text: prompt }]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.2
+          }
+        };
+
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cleanKey
+            },
+            body: JSON.stringify(body)
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const txt = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (!txt) {
+              errors.push(`[${model}] 빈 응답 반환`);
+              continue;
+            }
+            const cleaned = txt.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+            return JSON.parse(cleaned);
+          } else {
+            const errJson = await res.json().catch(() => ({}));
+            const msg = errJson.error?.message || `HTTP ${res.status}`;
+            errors.push(`[${model}] HTTP ${res.status}: ${msg}`);
+          }
+        } catch (netErr) {
+          errors.push(`[${model}] 네트워크/파싱 오류: ${netErr.message}`);
+        }
+      }
+      throw new Error(errors.join('\n'));
+    }
+
+    async function testGeminiApiKey() {
+      const inputVal = document.getElementById('settingApiKey').value.replace(/\s+/g, '').trim();
+      const keyToTest = inputVal || getGeminiApiKey();
+      if (!keyToTest) return alert('테스트할 Gemini API 키를 먼저 입력해주세요.');
+
+      const btn = document.getElementById('btnTestApiKey');
+      btn.disabled = true;
+      btn.textContent = '⏳ 연결 테스트 중...';
+
+      try {
+        const res = await callGeminiVisionJson(
+          keyToTest,
+          '아래 JSON 형식으로만 답하세요: {"ok": true, "message": "연결 성공"}',
+          null
+        );
+        localStorage.setItem('gb_gemini_key', keyToTest);
+        localStorage.setItem('gemini_api_key', keyToTest);
+        alert(`✅ Gemini API 연결 성공!\n응답: ${res.message || '정상 작동'} (키가 자동 저장되었습니다.)`);
+      } catch (e) {
+        alert('❌ API 키 연결 실패:\n\n' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧪 API 키 연결 테스트';
+      }
+    }
+
+    // ==================== 7. 음식 사진 AI 자동 분석 ====================
     function compressImage(file, maxSize = 800, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1261,40 +1348,10 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
         document.getElementById('fpNote').textContent = result.note ? `💡 ${result.note}` : '';
         document.getElementById('foodPhotoResult').classList.remove('hidden');
       } catch (err) {
-        alert('AI 분석 실패: ' + err.message);
+        alert('AI 분석 실패:\n\n' + err.message);
       } finally {
         document.getElementById('foodPhotoLoading').classList.add('hidden');
       }
-    }
-
-    async function callGeminiVisionJson(apiKey, prompt, base64Image) {
-      const models = ['gemini-3.8-flash', 'gemini-2.5-flash'];
-      let lastErr = null;
-      for (const model of models) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const body = {
-          contents: [{
-            parts: base64Image
-              ? [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Image } }]
-              : [{ text: prompt }]
-          }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-        };
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const txt = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-          return JSON.parse(txt.replace(/```json|```/g, '').trim());
-        } else {
-          const errJson = await res.json().catch(() => ({}));
-          lastErr = new Error(errJson.error?.message || `HTTP ${res.status}`);
-        }
-      }
-      throw lastErr || new Error('Gemini API 호출 실패');
     }
 
     function saveFoodPhotoToDiet() {
@@ -1317,7 +1374,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
       closeModal('foodPhotoModal');
     }
 
-    // ==================== 7. 영양성분표 OCR 스캔 ====================
+    // ==================== 8. 영양성분표 OCR 스캔 ====================
     function openLabelOcrModal() {
       baseLabelNutrition = null;
       document.getElementById('labelPhotoInput').value = '';
@@ -1358,7 +1415,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
         applyLabelMultiplier(1);
         document.getElementById('labelResult').classList.remove('hidden');
       } catch (e) {
-        alert('영양성분표 인식 실패: ' + e.message);
+        alert('영양성분표 인식 실패:\n\n' + e.message);
       } finally {
         document.getElementById('labelLoading').classList.add('hidden');
       }
@@ -1391,7 +1448,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
       closeModal('labelOcrModal');
     }
 
-    // ==================== 8. MANUAL INPUT & FAVORITES ====================
+    // ==================== 9. MANUAL INPUT & FAVORITES ====================
     function openAddMealModal(mealKey = null) {
       document.getElementById('editMealId').value = '';
       document.getElementById('editOrigMealKey').value = '';
@@ -1520,7 +1577,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
       closeModal('addMealModal');
     }
 
-    // ==================== 9. AI NUTRITION CHATBOT ====================
+    // ==================== 10. AI NUTRITION CHATBOT ====================
     function clearChat() {
       document.getElementById('chatMessages').innerHTML = `
         <div class="bg-emerald-50 text-emerald-900 p-3 rounded-2xl rounded-tl-sm max-w-[88%] text-xs leading-relaxed">
@@ -1571,7 +1628,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
             ${btnHtml}
           </div>`;
       } catch (e) {
-        document.getElementById(loadingId).textContent = '오류가 발생했습니다: ' + e.message;
+        document.getElementById(loadingId).innerHTML = `<div class="text-rose-600 whitespace-pre-wrap">오류가 발생했습니다:\n${escapeHtml(e.message)}</div>`;
       }
       box.scrollTop = box.scrollHeight;
     }
@@ -1595,7 +1652,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
       alert(`'${f.name}'이(가) 오늘 식단에 추가되었습니다!`);
     }
 
-    // ==================== 10. PROFILE & INBODY ====================
+    // ==================== 11. PROFILE & INBODY ====================
     function loadProfileUI() {
       const p = appState.profile;
       const g = appState.goals || computeGoalsFromProfile(p);
@@ -1757,23 +1814,24 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
         </svg>`;
     }
 
-    // ==================== 11. SETTINGS, CLOUD SYNC (v2/v3 100% 호환) & DEPLOY ====================
+    // ==================== 12. SETTINGS, CLOUD SYNC (빈 데이터 덮어쓰기 방지) & DEPLOY ====================
     function getGasUrl() {
-      return localStorage.getItem('gb_gas_url') || localStorage.getItem('greenbite_gas_url') || '';
+      return (localStorage.getItem('gb_gas_url') || localStorage.getItem('greenbite_gas_url') || '').trim();
     }
 
     function openSettingsModal() {
       document.getElementById('settingApiKey').value = getGeminiApiKey();
       document.getElementById('settingGasUrl').value = getGasUrl();
-      const daysCount = Object.keys(appState.allLogs).length;
-      document.getElementById('cloudStatusBadge').textContent = `현재 로컬 ${daysCount}일치 기록`;
+      const stats = getStateStats();
+      document.getElementById('cloudStatusBadge').textContent = `로컬 ${stats.activeDays}일 · ${stats.totalMeals}식단`;
       openModal('settingsModal');
     }
 
     function saveApiKey() {
-      const k = document.getElementById('settingApiKey').value.trim();
+      const k = document.getElementById('settingApiKey').value.replace(/\s+/g, '').trim();
       localStorage.setItem('gb_gemini_key', k);
       localStorage.setItem('gemini_api_key', k);
+      document.getElementById('settingApiKey').value = k;
       alert('Gemini API 키가 안전하게 저장되었습니다.');
     }
 
@@ -1823,13 +1881,8 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
         renderDietTab();
         renderInbodyTab();
 
-        const dayKeys = Object.keys(appState.allLogs).sort();
-        const totalMeals = dayKeys.reduce((sum, d) => {
-          const m = appState.allLogs[d].meals;
-          return sum + m.breakfast.length + m.lunch.length + m.dinner.length + m.snack.length;
-        }, 0);
-
-        alert(`✅ 클라우드 복원 완료!\n총 ${dayKeys.length}일치 기록 (${totalMeals}개 식단)을 불러왔습니다.`);
+        const stats = getStateStats(appState);
+        alert(`✅ 클라우드 복원 완료!\n총 ${stats.activeDays}일치 기록 (${stats.totalMeals}개 식단, 인바디 ${stats.inbodyCount}건)을 불러왔습니다.`);
         if (!silentClose) closeModal('settingsModal');
       } catch (e) {
         alert('❌ 불러오기 실패: ' + e.message);
@@ -1844,6 +1897,17 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
       if (!url) return alert('Apps Script URL을 입력해주세요.');
       localStorage.setItem('gb_gas_url', url);
       document.getElementById('headerSyncBtn').classList.remove('hidden');
+
+      // v3.2 안전장치: 빈 데이터로 기존 클라우드 백업 덮어쓰기 차단
+      const stats = getStateStats();
+      if (stats.totalMeals === 0 && stats.inbodyCount === 0) {
+        alert('🛡️ 업로드가 차단되었습니다!\n\n현재 로컬에 저장된 식단과 인바디 기록이 0건입니다. 이 상태로 업로드하면 구글 드라이브의 기존 백업이 빈 데이터로 덮어쓰여집니다.\n\n기존 기록을 가져오려면 [⬇️ 클라우드 불러오기]를 눌러주세요.');
+        return;
+      }
+
+      if (!confirm(`현재 로컬 기록(${stats.activeDays}일치, 식단 ${stats.totalMeals}개, 인바디 ${stats.inbodyCount}건)으로 구글 드라이브 백업을 업데이트할까요?`)) {
+        return;
+      }
 
       const btn = document.getElementById('btnCloudSave');
       if (btn) { btn.disabled = true; btn.textContent = '⏳ 업로드 중...'; }
@@ -1870,7 +1934,7 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
             body: payload
           });
         }
-        alert('✅ 구글 드라이브(greenbite_cloud_backup.json)에 저장했습니다!');
+        alert('✅ 구글 드라이브(greenbite_cloud_backup.json)에 안전하게 저장했습니다!');
       } catch (e) {
         alert('❌ 업로드 실패: ' + e.message);
       } finally {
@@ -1900,8 +1964,8 @@ ${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으
           loadProfileUI();
           renderDietTab();
           renderInbodyTab();
-          const daysCount = Object.keys(appState.allLogs).length;
-          alert(`✅ 백업 데이터가 복원되었습니다! (${daysCount}일치 기록)`);
+          const stats = getStateStats();
+          alert(`✅ 백업 데이터가 복원되었습니다! (${stats.activeDays}일치, ${stats.totalMeals}개 식단)`);
           closeModal('settingsModal');
         } catch (err) {
           alert('❌ 복원 오류: ' + err.message);
