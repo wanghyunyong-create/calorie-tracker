@@ -1,2006 +1,312 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="그린바이트">
-  <meta name="theme-color" content="#ecfdf5">
-  <link rel="apple-touch-icon" href="./icon.png">
-  <link rel="icon" type="image/png" href="./icon.png">
-  <title>그린바이트 (GreenBite) v3.2</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root {
-      --primary: #10b981;
-      --primary-dark: #059669;
-      --bg-soft: #f0fdf4;
-    }
-    * { -webkit-tap-highlight-color: transparent; }
-    body {
-      background-color: #f3faf6;
-      color: #1f2937;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", Roboto, sans-serif;
-      overscroll-behavior-y: contain;
-      padding-bottom: 84px;
-    }
-    .glass-card {
-      background: #ffffff;
-      border-radius: 20px;
-      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.06);
-      border: 1px solid rgba(16, 185, 129, 0.12);
-    }
-    .tab-active {
-      color: #059669;
-      font-weight: 700;
-    }
-    .tab-inactive {
-      color: #9ca3af;
-    }
-    #ptrIndicator {
-      transition: height 0.2s ease, opacity 0.2s ease;
-    }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>앱 아이콘 꽉 차게 확대·크롭 도구</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f3faf7;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 아이폰 앱 아이콘 비율(둥근 사각형) 마스크 미리보기 */
+        .ios-icon-mask {
+            border-radius: 22.5%;
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.06);
+        }
+        input[type="range"] {
+            accent-color: #10b981;
+        }
+    </style>
 </head>
-<body class="min-h-screen max-w-md mx-auto relative">
+<body class="min-h-screen py-6 px-4 flex flex-col items-center justify-center">
 
-  <!-- Pull-to-Refresh Indicator -->
-  <div id="ptrIndicator" class="w-full overflow-hidden flex items-center justify-center bg-emerald-50 text-emerald-700 text-xs font-semibold" style="height:0px; opacity:0;">
-    <span id="ptrText">⬇️ 당겨서 새로고침</span>
-  </div>
-
-  <!-- Update Banner -->
-  <div id="updateBanner" class="hidden sticky top-0 z-50 bg-emerald-600 text-white px-4 py-2.5 flex items-center justify-between text-xs shadow-md">
-    <span id="updateBannerText" class="font-medium">🚀 새 버전이 배포되었습니다!</span>
-    <button onclick="forceAppRefresh()" class="bg-white text-emerald-700 font-bold px-3 py-1 rounded-full shadow-sm active:scale-95">
-      지금 업데이트
-    </button>
-  </div>
-
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-[#f3faf6]/90 backdrop-blur-md px-4 pt-4 pb-3 flex items-center justify-between border-b border-emerald-100/80">
-    <div class="flex items-center gap-2">
-      <div class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">🌿</div>
-      <div>
-        <div class="flex items-center gap-1.5">
-          <h1 class="text-lg font-extrabold text-emerald-950 leading-tight">그린바이트</h1>
-          <span id="appVersionBadge" class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md">v3.2</span>
-        </div>
-        <p class="text-[11px] text-emerald-700/80">AI 식단 · 영양 · 인바디 트래커</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-1.5">
-      <button onclick="quickCloudSync()" id="headerSyncBtn" title="클라우드 동기화" class="hidden w-9 h-9 rounded-xl bg-white border border-emerald-100 flex items-center justify-center text-sky-600 shadow-sm active:scale-95">☁️</button>
-      <button onclick="forceAppRefresh()" title="새로고침" class="w-9 h-9 rounded-xl bg-white border border-emerald-100 flex items-center justify-center text-emerald-700 shadow-sm active:scale-95">🔄</button>
-      <button onclick="openSettingsModal()" title="설정 및 백업" class="w-9 h-9 rounded-xl bg-white border border-emerald-100 flex items-center justify-center text-emerald-700 shadow-sm active:scale-95">⚙️</button>
-    </div>
-  </header>
-
-  <!-- ==================== TAB 1: DIET (식단) ==================== -->
-  <main id="tab-diet" class="px-4 pt-3 space-y-4">
-
-    <!-- Date Selector -->
-    <div class="flex items-center justify-between bg-white rounded-2xl px-3 py-2 border border-emerald-100 shadow-sm">
-      <button onclick="changeDate(-1)" class="w-8 h-8 rounded-lg hover:bg-emerald-50 text-emerald-700 font-bold">◀</button>
-      <div class="flex items-center gap-2">
-        <input type="date" id="datePicker" onchange="onDatePick(this.value)" class="text-sm font-bold text-gray-800 bg-transparent outline-none cursor-pointer">
-        <button onclick="goToday()" class="text-[11px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-md">오늘</button>
-      </div>
-      <button onclick="changeDate(1)" class="w-8 h-8 rounded-lg hover:bg-emerald-50 text-emerald-700 font-bold">▶</button>
-    </div>
-
-    <!-- Daily Summary Card -->
-    <section class="glass-card p-4">
-      <div class="flex items-center gap-4">
-        <!-- Circular Progress -->
-        <div class="relative w-28 h-28 flex-shrink-0">
-          <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="42" stroke="#e5e7eb" stroke-width="10" fill="none"></circle>
-            <circle id="calRing" cx="50" cy="50" r="42" stroke="#10b981" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" style="transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;"></circle>
-          </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span id="totalCalText" class="text-xl font-extrabold text-gray-900 leading-none">0</span>
-            <span id="goalCalText" class="text-[11px] text-gray-400 mt-1">/ 2,278 kcal</span>
-          </div>
+    <main class="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-emerald-100 space-y-5">
+        <div class="text-center space-y-1">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-1">
+                <i class="fa-solid fa-crop-simple"></i>
+                <span>iOS / Android 홈 화면 아이콘 최적화</span>
+            </div>
+            <h1 class="text-xl font-extrabold text-slate-800">앱 아이콘 확대·크롭 도구</h1>
+            <p class="text-xs text-slate-500">바깥 여백이 넓은 이미지를 꽉 차게 확대해 512×512 <code class="font-bold text-emerald-700">icon.png</code>로 저장합니다.</p>
         </div>
 
-        <!-- Macros -->
-        <div class="flex-1 space-y-2.5">
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-semibold text-gray-600">탄수화물</span>
-              <span id="carbStat" class="font-bold text-emerald-700">0 / 285g</span>
-            </div>
-            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-              <div id="carbBar" class="bg-amber-400 h-full rounded-full transition-all" style="width:0%"></div>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-semibold text-gray-600">단백질</span>
-              <span id="protStat" class="font-bold text-emerald-700">0 / 171g</span>
-            </div>
-            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-              <div id="protBar" class="bg-emerald-500 h-full rounded-full transition-all" style="width:0%"></div>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-semibold text-gray-600">지방</span>
-              <span id="fatStat" class="font-bold text-emerald-700">0 / 51g</span>
-            </div>
-            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-              <div id="fatBar" class="bg-rose-400 h-full rounded-full transition-all" style="width:0%"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Coaching Alert -->
-      <div id="coachingBanner" class="mt-3 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-medium flex items-center gap-2">
-        <span>💡</span>
-        <span id="coachingText">오늘의 첫 식사를 기록해 보세요!</span>
-      </div>
-    </section>
-
-    <!-- Quick AI & Input Action Grid -->
-    <section class="grid grid-cols-2 gap-2.5">
-      <button onclick="openFoodPhotoModal()" class="col-span-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-2xl p-3.5 shadow-md flex items-center justify-between active:scale-[0.98] transition">
-        <div class="flex items-center gap-3 text-left">
-          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">🍽️</div>
-          <div>
-            <div class="font-bold text-sm">음식 사진 AI 자동 분석 <span class="text-[10px] bg-white/25 px-1.5 py-0.5 rounded-md ml-1">v3.2</span></div>
-            <div class="text-[11px] text-emerald-50">사진 한 장으로 칼로리·탄단지 자동 계산</div>
-          </div>
-        </div>
-        <span class="text-lg">→</span>
-      </button>
-
-      <button onclick="openLabelOcrModal()" class="bg-white border border-emerald-200 rounded-2xl p-3 shadow-sm flex items-center gap-2.5 active:scale-[0.98] transition text-left">
-        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">🏷️</div>
+        <!-- 1. 이미지 업로드 버튼 -->
         <div>
-          <div class="font-bold text-xs text-gray-800">영양성분표 스캔</div>
-          <div class="text-[10px] text-gray-400">배율 조절 OCR</div>
-        </div>
-      </button>
-
-      <button onclick="openAddMealModal()" class="bg-white border border-emerald-200 rounded-2xl p-3 shadow-sm flex items-center gap-2.5 active:scale-[0.98] transition text-left">
-        <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg">✏️</div>
-        <div>
-          <div class="font-bold text-xs text-gray-800">직접 / 자주 먹는 음식</div>
-          <div class="text-[10px] text-gray-400">프리셋 · 수동 입력</div>
-        </div>
-      </button>
-    </section>
-
-    <!-- Water Tracker -->
-    <section class="glass-card p-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-500 flex items-center justify-center text-xl">💧</div>
-        <div>
-          <div class="text-xs font-bold text-gray-700">수분 섭취</div>
-          <div class="text-sm font-extrabold text-sky-600"><span id="waterCurrent">0</span> <span class="text-xs font-normal text-gray-400">/ <span id="waterGoal">2789</span> ml (<span id="waterCupsText">0</span>컵)</span></div>
-        </div>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="addWaterCups(-1)" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-600 font-bold active:scale-95">-</button>
-        <button onclick="addWaterCups(1)" class="px-3 h-8 rounded-xl bg-sky-500 text-white text-xs font-bold active:scale-95">+250ml</button>
-      </div>
-    </section>
-
-    <!-- Meals List -->
-    <section id="mealsContainer" class="space-y-3"></section>
-
-    <!-- Photo Feed -->
-    <section id="photoFeedSection" class="glass-card p-4 hidden">
-      <h3 class="text-sm font-bold text-gray-800 mb-2.5 flex items-center gap-1.5">📸 오늘의 식단 포토 피드</h3>
-      <div id="photoFeedGrid" class="grid grid-cols-3 gap-2"></div>
-    </section>
-  </main>
-
-  <!-- ==================== TAB 2: AI CHATBOT (영양 챗봇) ==================== -->
-  <main id="tab-chat" class="hidden px-4 pt-3 flex flex-col" style="height: calc(100vh - 150px);">
-    <div class="glass-card flex-1 flex flex-col overflow-hidden">
-      <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-bold text-emerald-900">🤖 AI 영양 코치 챗봇</h2>
-          <p class="text-[11px] text-emerald-700">음식 칼로리 질문 · 원클릭 식단 추가</p>
-        </div>
-        <button onclick="clearChat()" class="text-[11px] text-gray-400 hover:text-gray-600">대화 초기화</button>
-      </div>
-
-      <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-sm">
-        <div class="bg-emerald-50 text-emerald-900 p-3 rounded-2xl rounded-tl-sm max-w-[88%] text-xs leading-relaxed">
-          안녕하세요! 궁금한 음식의 칼로리나 영양성분을 물어보시거나, <b>"팥 붕어빵 3개 영양정보 알려줘"</b>처럼 입력하시면 <b>[+ 식단에 추가]</b> 버튼과 함께 계산해 드립니다.
-        </div>
-      </div>
-
-      <div class="p-2.5 border-t border-emerald-100 bg-white flex gap-2">
-        <input type="text" id="chatInput" placeholder="예: 닭가슴살 샐러드 1그릇 칼로리" onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-emerald-400">
-        <button onclick="sendChatMessage()" id="chatSendBtn" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-bold active:scale-95">전송</button>
-      </div>
-    </div>
-  </main>
-
-  <!-- ==================== TAB 3: PROFILE & INBODY (프로필 & 인바디) ==================== -->
-  <main id="tab-inbody" class="hidden px-4 pt-3 space-y-4">
-    <!-- Profile & Target Calculator -->
-    <section class="glass-card p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-gray-800">👤 신체 프로필 & 목표 설정</h2>
-        <button onclick="saveProfile()" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg active:scale-95">저장 및 계산</button>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <label class="text-[11px] text-gray-500 font-semibold">성별
-          <select id="profGender" onchange="recalcGoalsFromProfile()" class="w-full mt-1 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800">
-            <option value="male">남성</option>
-            <option value="female">여성</option>
-          </select>
-        </label>
-        <label class="text-[11px] text-gray-500 font-semibold">나이 (세)
-          <input type="number" id="profAge" onchange="recalcGoalsFromProfile()" class="w-full mt-1 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800">
-        </label>
-        <label class="text-[11px] text-gray-500 font-semibold">키 (cm)
-          <input type="number" step="0.1" id="profHeight" onchange="recalcGoalsFromProfile()" class="w-full mt-1 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800">
-        </label>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <label class="text-[11px] text-gray-500 font-semibold">현재 체중 (kg)
-          <input type="number" step="0.1" id="profWeight" onchange="recalcGoalsFromProfile()" class="w-full mt-1 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800">
-        </label>
-        <label class="text-[11px] text-gray-500 font-semibold">활동량
-          <select id="profActivity" onchange="recalcGoalsFromProfile()" class="w-full mt-1 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800">
-            <option value="1.2">좌식 (1.2)</option>
-            <option value="1.375">가벼움 (1.375)</option>
-            <option value="1.55">보통 (1.55)</option>
-            <option value="1.725">활발 (1.725)</option>
-          </select>
-        </label>
-        <label class="text-[11px] text-gray-500 font-semibold">목표 감량/증량
-          <input type="number" step="50" id="profGoalOffset" onchange="recalcGoalsFromProfile()" placeholder="-400" class="w-full mt-1 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800">
-        </label>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <label class="text-[11px] text-gray-500 font-semibold">목표 칼로리 (kcal)
-          <input type="number" id="profGoalCal" class="w-full mt-1 p-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-900">
-        </label>
-        <label class="text-[11px] text-gray-500 font-semibold">탄:단:지 비율
-          <select id="profRatio" class="w-full mt-1 p-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-900">
-            <option value="5:3:2">균형 (5:3:2)</option>
-            <option value="4:4:2">다이어트/고단백 (4:4:2)</option>
-            <option value="2:3:5">저탄고지 (2:3:5)</option>
-          </select>
-        </label>
-      </div>
-      <div id="bmrSummary" class="bg-emerald-50/80 rounded-xl p-2.5 text-[11px] text-emerald-800 flex justify-between">
-        <span>BMR: <b id="bmrVal">-</b> kcal</span>
-        <span>TDEE: <b id="tdeeVal">-</b> kcal</span>
-        <span>권장 수분: <b id="waterRecVal">-</b> ml</span>
-      </div>
-    </section>
-
-    <!-- InBody Input & CSV Sync -->
-    <section class="glass-card p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-gray-800">📊 인바디 기록 & CSV 연동</h2>
-        <div class="flex gap-1.5">
-          <button onclick="document.getElementById('inbodyCsvInput').click()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-1 rounded-lg">📁 CSV 불러오기</button>
-          <input type="file" id="inbodyCsvInput" accept=".csv,.txt" multiple class="hidden" onchange="handleInbodyCsvUpload(event)">
-        </div>
-      </div>
-
-      <div class="grid grid-cols-4 gap-1.5">
-        <input type="date" id="ibDate" class="col-span-2 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs">
-        <input type="number" step="0.1" id="ibWeight" placeholder="체중(kg)" class="p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs">
-        <input type="number" step="0.1" id="ibMuscle" placeholder="골격근(kg)" class="p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs">
-      </div>
-      <div class="grid grid-cols-3 gap-1.5">
-        <input type="number" step="0.1" id="ibFatPct" placeholder="체지방률(%)" class="p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs">
-        <input type="number" id="ibScore" placeholder="인바디점수" class="p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs">
-        <button onclick="addInbodyRecord()" class="bg-emerald-500 text-white rounded-xl text-xs font-bold active:scale-95">+ 기록 추가</button>
-      </div>
-
-      <!-- Trend Chart -->
-      <div id="inbodyChartBox" class="bg-gray-50 rounded-xl p-3">
-        <div class="text-[11px] font-bold text-gray-600 mb-2 flex justify-between">
-          <span>체중 · 골격근 · 체지방률 추이</span>
-          <span class="text-emerald-600">최근 10회</span>
-        </div>
-        <div id="inbodyChartSvg" class="w-full h-36 flex items-center justify-center text-xs text-gray-400">
-          인바디 기록을 2개 이상 추가하면 그래프가 표시됩니다.
-        </div>
-      </div>
-
-      <!-- History List -->
-      <div id="inbodyList" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
-    </section>
-  </main>
-
-  <!-- ==================== BOTTOM NAVIGATION ==================== -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-emerald-100 flex justify-around py-2.5 z-40">
-    <button onclick="switchTab('diet')" id="nav-diet" class="flex flex-col items-center gap-0.5 text-xs tab-active">
-      <span class="text-xl">🥗</span>
-      <span>식단</span>
-    </button>
-    <button onclick="switchTab('chat')" id="nav-chat" class="flex flex-col items-center gap-0.5 text-xs tab-inactive">
-      <span class="text-xl">🤖</span>
-      <span>AI 챗봇</span>
-    </button>
-    <button onclick="switchTab('inbody')" id="nav-inbody" class="flex flex-col items-center gap-0.5 text-xs tab-inactive">
-      <span class="text-xl">📊</span>
-      <span>프로필·인바디</span>
-    </button>
-  </nav>
-
-  <!-- ==================== MODAL 1: 음식 사진 AI 분석 ==================== -->
-  <div id="foodPhotoModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-gray-900">🍽️ 음식 사진 AI 자동 분석</h3>
-        <button onclick="closeModal('foodPhotoModal')" class="text-gray-400 text-xl font-bold px-2">✕</button>
-      </div>
-
-      <input type="file" id="foodPhotoInput" accept="image/*" class="hidden" onchange="handleFoodPhotoSelect(event)">
-      <input type="file" id="foodCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleFoodPhotoSelect(event)">
-
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="document.getElementById('foodCameraInput').click()" class="py-2.5 bg-emerald-500 text-white rounded-xl text-xs font-bold active:scale-95">📷 바로 찍기</button>
-        <button onclick="document.getElementById('foodPhotoInput').click()" class="py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold active:scale-95">🖼️ 앨범에서 선택</button>
-      </div>
-
-      <img id="foodPhotoPreview" class="hidden w-full max-h-52 object-cover rounded-xl border border-gray-100">
-
-      <!-- Optional hint for re-analysis -->
-      <div id="foodHintBox" class="hidden flex gap-1.5">
-        <input type="text" id="foodHintInput" placeholder="추가 힌트 (예: 치즈 대신 연두부, 반만 먹음)" class="flex-1 text-xs p-2 bg-gray-50 border border-gray-200 rounded-xl outline-none">
-        <button onclick="reanalyzeFoodPhoto()" class="bg-gray-800 text-white text-xs font-bold px-3 rounded-xl">재분석</button>
-      </div>
-
-      <div id="foodPhotoLoading" class="hidden text-center py-6 space-y-2">
-        <div class="w-8 h-8 border-4 border-emerald-200 border-t-emerald-500 rounded-full animate-spin mx-auto"></div>
-        <div class="text-xs font-bold text-emerald-700">AI가 음식 재료와 중량을 정밀 분석 중입니다...</div>
-      </div>
-
-      <div id="foodPhotoResult" class="hidden space-y-3">
-        <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 text-xs space-y-1.5">
-          <div class="font-bold text-emerald-900">📋 추정 재료별 구성</div>
-          <div id="fpBreakdown" class="text-gray-700 leading-relaxed"></div>
-          <div id="fpNote" class="text-[11px] text-emerald-700 pt-1 border-t border-emerald-100"></div>
-        </div>
-
-        <div class="space-y-2">
-          <label class="block text-xs font-bold text-gray-600">음식명
-            <input type="text" id="fpName" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-sm font-semibold">
-          </label>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="block text-xs font-bold text-gray-600">칼로리 (kcal)
-              <input type="number" id="fpCal" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-sm font-bold text-emerald-700">
+            <label class="w-full cursor-pointer py-3.5 px-4 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 flex items-center justify-center gap-2 text-sm font-bold text-emerald-700 transition">
+                <i class="fa-regular fa-image text-base"></i>
+                <span id="upload-label-text">원본 아이콘 이미지 선택하기</span>
+                <input type="file" id="image-input" accept="image/*" class="hidden">
             </label>
-            <label class="block text-xs font-bold text-gray-600">끼니 선택
-              <select id="fpMealType" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-sm font-semibold">
-                <option value="breakfast">아침</option>
-                <option value="lunch">점심</option>
-                <option value="dinner">저녁</option>
-                <option value="snack">간식</option>
-              </select>
-            </label>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <label class="block text-[11px] font-bold text-gray-600">탄수화물(g)
-              <input type="number" step="0.1" id="fpCarb" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-            </label>
-            <label class="block text-[11px] font-bold text-gray-600">단백질(g)
-              <input type="number" step="0.1" id="fpProt" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-            </label>
-            <label class="block text-[11px] font-bold text-gray-600">지방(g)
-              <input type="number" step="0.1" id="fpFat" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-            </label>
-          </div>
-          <label class="block text-[11px] font-bold text-gray-600">메모 (선택)
-            <input type="text" id="fpMemo" placeholder="예: 드레싱 소량만 섭취" class="w-full mt-1 p-2 border border-gray-200 rounded-xl text-xs">
-          </label>
         </div>
 
-        <button onclick="saveFoodPhotoToDiet()" class="w-full py-3 bg-emerald-500 text-white rounded-xl font-bold text-sm shadow-md active:scale-[0.98]">
-          ✅ 사진과 함께 식단에 추가
+        <!-- 2. 아이폰 홈 화면 스타일 미리보기 -->
+        <div class="bg-sky-400/20 rounded-2xl p-6 flex flex-col items-center justify-center border border-sky-200/60">
+            <div class="relative w-36 h-36 ios-icon-mask overflow-hidden bg-emerald-100 cursor-grab active:cursor-grabbing select-none" id="preview-wrapper">
+                <canvas id="preview-canvas" width="512" height="512" class="w-full h-full block"></canvas>
+                <div id="empty-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-emerald-700/60 text-xs font-semibold gap-1.5 pointer-events-none">
+                    <i class="fa-solid fa-mobile-screen text-2xl"></i>
+                    <span>이미지 미리보기</span>
+                </div>
+            </div>
+            <span class="mt-2.5 text-xs font-bold text-slate-700">그린바이트</span>
+            <p class="text-[11px] text-slate-500 mt-0.5">아이콘을 손가락으로 드래그해 위치를 맞출 수 있어요</p>
+        </div>
+
+        <!-- 3. 확대 및 비율/위치 조절 컨트롤 -->
+        <div id="controls-box" class="space-y-4 opacity-50 pointer-events-none transition-opacity">
+            <!-- 확대 슬라이더 -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span><i class="fa-solid fa-magnifying-glass-plus text-emerald-500 mr-1"></i>확대 비율 (여백 제거)</span>
+                    <span id="zoom-val" class="text-emerald-600 font-extrabold">200%</span>
+                </div>
+                <input type="range" id="zoom-slider" min="100" max="400" step="2" value="200" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+                <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+                    <span>100% (원본)</span>
+                    <span>200%</span>
+                    <span>300%</span>
+                    <span>400%</span>
+                </div>
+            </div>
+
+            <!-- 미세 위치 조절 & 초기화 -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-600">
+                        <span>가로 위치</span>
+                        <span id="offset-x-val">0</span>
+                    </div>
+                    <input type="range" id="offset-x-slider" min="-200" max="200" step="2" value="0" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+                </div>
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-600">
+                        <span>세로 위치</span>
+                        <span id="offset-y-val">0</span>
+                    </div>
+                    <input type="range" id="offset-y-slider" min="-200" max="200" step="2" value="0" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+                </div>
+            </div>
+
+            <!-- 배경 채우기 색상 (모서리 빈틈 방지) -->
+            <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/80">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                    <span>배경 채우기 색상</span>
+                    <input type="color" id="bg-color-picker" value="#a7f3d0" class="w-6 h-6 rounded border-0 cursor-pointer bg-transparent">
+                </div>
+                <button type="button" id="btn-reset" class="text-xs font-bold text-slate-500 hover:text-emerald-700 transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>위치 초기화
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. 저장 버튼 -->
+        <button type="button" id="btn-download" disabled
+            class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download"></i>
+            <span>확대된 icon.png 파일 저장</span>
         </button>
-      </div>
-    </div>
-  </div>
+    </main>
 
-  <!-- ==================== MODAL 2: 영양성분표 OCR 스캔 ==================== -->
-  <div id="labelOcrModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-gray-900">🏷️ 영양성분표 스캔</h3>
-        <button onclick="closeModal('labelOcrModal')" class="text-gray-400 text-xl font-bold px-2">✕</button>
-      </div>
+    <script>
+        const imageInput = document.getElementById('image-input');
+        const uploadLabelText = document.getElementById('upload-label-text');
+        const canvas = document.getElementById('preview-canvas');
+        const ctx = canvas.getContext('2d');
+        const emptyPlaceholder = document.getElementById('empty-placeholder');
+        const controlsBox = document.getElementById('controls-box');
+        const previewWrapper = document.getElementById('preview-wrapper');
 
-      <input type="file" id="labelPhotoInput" accept="image/*" class="hidden" onchange="handleLabelPhotoSelect(event)">
-      <button onclick="document.getElementById('labelPhotoInput').click()" class="w-full py-3 bg-emerald-50 text-emerald-700 border border-dashed border-emerald-400 rounded-xl text-xs font-bold">
-        📷 영양성분표 사진 선택 / 촬영
-      </button>
+        const zoomSlider = document.getElementById('zoom-slider');
+        const zoomVal = document.getElementById('zoom-val');
+        const offsetXSlider = document.getElementById('offset-x-slider');
+        const offsetYSlider = document.getElementById('offset-y-slider');
+        const offsetXVal = document.getElementById('offset-x-val');
+        const offsetYVal = document.getElementById('offset-y-val');
+        const bgColorPicker = document.getElementById('bg-color-picker');
+        const btnReset = document.getElementById('btn-reset');
+        const btnDownload = document.getElementById('btn-download');
 
-      <img id="labelPhotoPreview" class="hidden w-full max-h-44 object-contain rounded-xl bg-gray-50">
-      <div id="labelLoading" class="hidden text-center py-4 text-xs font-bold text-emerald-700">🔍 영양성분표 글자를 읽는 중...</div>
-
-      <div id="labelResult" class="hidden space-y-3">
-        <div class="flex items-center justify-between bg-emerald-50 px-3 py-2 rounded-xl">
-          <span class="text-xs font-bold text-emerald-900">섭취 배율 조절</span>
-          <div class="flex gap-1">
-            <button onclick="applyLabelMultiplier(0.5)" class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-emerald-200">0.5x</button>
-            <button onclick="applyLabelMultiplier(1)" class="px-2 py-1 bg-emerald-500 text-white rounded-lg text-xs font-bold">1x</button>
-            <button onclick="applyLabelMultiplier(1.5)" class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-emerald-200">1.5x</button>
-            <button onclick="applyLabelMultiplier(2)" class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-emerald-200">2x</button>
-          </div>
-        </div>
-        <input type="text" id="lbName" placeholder="제품명" class="w-full p-2 border border-gray-200 rounded-xl text-sm font-semibold">
-        <div class="grid grid-cols-2 gap-2">
-          <input type="number" id="lbCal" placeholder="칼로리" class="p-2 border border-gray-200 rounded-xl text-sm font-bold">
-          <select id="lbMealType" class="p-2 border border-gray-200 rounded-xl text-sm font-semibold">
-            <option value="breakfast">아침</option><option value="lunch">점심</option><option value="dinner">저녁</option><option value="snack">간식</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <input type="number" step="0.1" id="lbCarb" placeholder="탄(g)" class="p-2 border border-gray-200 rounded-xl text-xs font-bold">
-          <input type="number" step="0.1" id="lbProt" placeholder="단(g)" class="p-2 border border-gray-200 rounded-xl text-xs font-bold">
-          <input type="number" step="0.1" id="lbFat" placeholder="지(g)" class="p-2 border border-gray-200 rounded-xl text-xs font-bold">
-        </div>
-        <button onclick="saveLabelToDiet()" class="w-full py-3 bg-emerald-500 text-white rounded-xl font-bold text-sm">✅ 식단에 추가</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 3: 직접 입력 / 자주 먹는 음식 / 수정 ==================== -->
-  <div id="addMealModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h3 id="addMealModalTitle" class="text-base font-extrabold text-gray-900">✏️ 식단 기록</h3>
-        <button onclick="closeModal('addMealModal')" class="text-gray-400 text-xl font-bold px-2">✕</button>
-      </div>
-
-      <!-- Presets / Favorites -->
-      <div id="presetsSection">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-gray-600">⭐ 자주 먹는 음식 (탭하여 입력)</span>
-          <button onclick="toggleFavoriteManage()" id="btnFavManage" class="text-[11px] text-emerald-600 font-bold">편집</button>
-        </div>
-        <div id="presetsList" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pb-1"></div>
-      </div>
-
-      <input type="hidden" id="editMealId">
-      <input type="hidden" id="editOrigMealKey">
-      <div class="space-y-2.5 pt-2 border-t border-gray-100">
-        <div class="grid grid-cols-3 gap-2">
-          <select id="mMealType" class="p-2 border border-gray-200 rounded-xl text-xs font-bold">
-            <option value="breakfast">아침</option><option value="lunch">점심</option><option value="dinner">저녁</option><option value="snack">간식</option>
-          </select>
-          <input type="text" id="mName" placeholder="음식명" class="col-span-2 p-2 border border-gray-200 rounded-xl text-sm font-semibold">
-        </div>
-        <div class="grid grid-cols-4 gap-1.5">
-          <label class="text-[10px] font-bold text-gray-500">칼로리
-            <input type="number" id="mCal" class="w-full mt-0.5 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-          </label>
-          <label class="text-[10px] font-bold text-gray-500">탄(g)
-            <input type="number" step="0.1" id="mCarb" class="w-full mt-0.5 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-          </label>
-          <label class="text-[10px] font-bold text-gray-500">단(g)
-            <input type="number" step="0.1" id="mProt" class="w-full mt-0.5 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-          </label>
-          <label class="text-[10px] font-bold text-gray-500">지(g)
-            <input type="number" step="0.1" id="mFat" class="w-full mt-0.5 p-2 border border-gray-200 rounded-xl text-xs font-bold">
-          </label>
-        </div>
-        <input type="text" id="mMemo" placeholder="메모 (선택)" class="w-full p-2 border border-gray-200 rounded-xl text-xs">
-        <div class="flex items-center justify-between">
-          <label class="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
-            <input type="checkbox" id="mSaveFavorite" class="accent-emerald-500"> 자주 먹는 음식에 저장
-          </label>
-          <label class="text-xs font-bold text-emerald-600 cursor-pointer">
-            📷 사진 첨부
-            <input type="file" id="mPhotoInput" accept="image/*" class="hidden" onchange="handleManualPhoto(event)">
-          </label>
-        </div>
-        <img id="mPhotoPreview" class="hidden w-full h-32 object-cover rounded-xl">
-        <button onclick="saveManualMeal()" class="w-full py-3 bg-emerald-500 text-white rounded-xl font-bold text-sm">저장하기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 4: 설정 · API 키 · 백업 · 배포 ==================== -->
-  <div id="settingsModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-gray-900">⚙️ 설정 · 백업 · 배포</h3>
-        <button onclick="closeModal('settingsModal')" class="text-gray-400 text-xl font-bold px-2">✕</button>
-      </div>
-
-      <!-- Gemini API Key -->
-      <div class="space-y-1.5 bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
-        <div class="flex items-center justify-between">
-          <div class="text-xs font-bold text-emerald-900">🔑 Gemini API 키 (브라우저 로컬 전용)</div>
-          <span class="text-[10px] font-semibold text-emerald-700">AQ. / AIza 모두 지원</span>
-        </div>
-        <p class="text-[11px] text-emerald-700">gemini-3.8-flash 우선 호출 · x-goog-api-key 헤더 인증</p>
-        <div class="flex gap-1.5">
-          <input type="password" id="settingApiKey" placeholder="AQ.... 또는 AIza..." class="flex-1 p-2 bg-white border border-emerald-200 rounded-xl text-xs">
-          <button onclick="saveApiKey()" class="bg-emerald-600 text-white text-xs font-bold px-3 rounded-xl active:scale-95">저장</button>
-        </div>
-        <button onclick="testGeminiApiKey()" id="btnTestApiKey" class="w-full mt-1 py-1.5 bg-white border border-emerald-300 text-emerald-800 rounded-xl text-[11px] font-bold active:scale-95">
-          🧪 API 키 연결 테스트
-        </button>
-      </div>
-
-      <!-- Google Drive Apps Script Sync -->
-      <div class="space-y-1.5 bg-sky-50/70 p-3 rounded-xl border border-sky-200">
-        <div class="flex items-center justify-between">
-          <div class="text-xs font-bold text-sky-900">☁️ 구글 드라이브 동기화 (Apps Script URL)</div>
-          <span id="cloudStatusBadge" class="text-[10px] font-semibold text-sky-700"></span>
-        </div>
-        <input type="url" id="settingGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-2 bg-white border border-sky-200 rounded-xl text-xs">
-        <div class="grid grid-cols-2 gap-1.5 pt-1">
-          <button onclick="syncFromCloud()" id="btnCloudLoad" class="py-2.5 bg-sky-600 text-white rounded-xl text-xs font-bold active:scale-95">⬇️ 클라우드 불러오기</button>
-          <button onclick="syncToCloud()" id="btnCloudSave" class="py-2.5 bg-white border border-sky-300 text-sky-700 rounded-xl text-xs font-bold active:scale-95">⬆️ 클라우드 업로드</button>
-        </div>
-        <p class="text-[10px] text-sky-700/80">안전장치: 로컬 식단·인바디가 0건일 때는 빈 데이터 업로드를 자동 차단합니다.</p>
-      </div>
-
-      <!-- JSON Backup / Restore -->
-      <div class="space-y-1.5">
-        <div class="text-xs font-bold text-gray-800">💾 로컬 데이터 백업 / 복원</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportBackupJson()" class="py-2.5 bg-gray-800 text-white rounded-xl text-xs font-bold">📥 JSON 백업 저장</button>
-          <button onclick="document.getElementById('importJsonInput').click()" class="py-2.5 bg-gray-100 text-gray-800 rounded-xl text-xs font-bold">📤 JSON 복원</button>
-          <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importBackupJson(event)">
-        </div>
-      </div>
-
-      <!-- GitHub Pages Deploy Helpers -->
-      <div class="space-y-1.5 pt-2 border-t border-gray-100">
-        <div class="text-xs font-bold text-gray-800">🚀 GitHub Pages 배포 도구</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="copyCleanSource()" class="py-2.5 bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold">📋 코드 복사</button>
-          <button onclick="downloadCleanHtml()" class="py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold">⬇️ index.html 저장</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Lightbox Modal -->
-  <div id="lightboxModal" onclick="closeModal('lightboxModal')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
-    <img id="lightboxImg" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl">
-  </div>
-
-  <script>
-    // ==================== 0. CONSTANTS & CANONICAL STATE (v2/v3 100% 호환) ====================
-    const APP_VERSION = '3.2';
-    const PRIMARY_STORAGE_KEY = 'greenbite_v2';
-    const LEGACY_STORAGE_KEYS = [
-      'greenbite_v2',
-      'greenbite_data_v2',
-      'greenbite_state_v2',
-      'greenbite_backup',
-      'greenbite_data',
-      'calorieTrackerData'
-    ];
-    const IDB_NAME = 'GreenBiteDB';
-    const IDB_STORE = 'snapshots';
-    const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
-
-    const DEFAULT_PRESETS = [
-      { name: '현미밥 1공기 (210g)', calories: 310, carbs: 66, protein: 6.5, fat: 2.2, emoji: '🍚' },
-      { name: '흰쌀밥 1공기 (210g)', calories: 315, carbs: 70, protein: 5.5, fat: 0.8, emoji: '🍙' },
-      { name: '닭가슴살 1팩 (100g)', calories: 115, carbs: 1.5, protein: 24, fat: 1.5, emoji: '🍗' },
-      { name: '삶은 계란 2개', calories: 155, carbs: 1.2, protein: 12.6, fat: 10.6, emoji: '🥚' },
-      { name: '김치찌개 1인분', calories: 250, carbs: 14, protein: 16, fat: 14, emoji: '🍲' },
-      { name: '된장찌개 1인분', calories: 185, carbs: 15, protein: 12, fat: 8.5, emoji: '🥘' },
-      { name: '그릭요거트 (150g)', calories: 135, carbs: 7, protein: 14, fat: 5.5, emoji: '🥣' },
-      { name: '바나나 1개 (중)', calories: 105, carbs: 27, protein: 1.3, fat: 0.4, emoji: '🍌' },
-      { name: '고구마 1개 (150g)', calories: 195, carbs: 45, protein: 2.2, fat: 0.3, emoji: '🍠' },
-      { name: '아메리카노 (ICE)', calories: 10, carbs: 1.5, protein: 0.5, fat: 0, emoji: '☕' },
-      { name: '프로틴 쉐이크 1잔', calories: 145, carbs: 5, protein: 25, fat: 2.5, emoji: '🥤' },
-      { name: '연어 포케 샐러드', calories: 460, carbs: 48, protein: 26, fat: 16, emoji: '🥗' }
-    ];
-
-    let appState = {
-      app: 'GreenBite',
-      version: 2,
-      updatedAt: Date.now(),
-      profile: {
-        gender: 'male',
-        age: 42,
-        height: 174,
-        weight: 84.5,
-        bodyFat: '',
-        formula: 'mifflin',
-        activity: 1.55,
-        goalOffset: -400,
-        macroPreset: '5:3:2'
-      },
-      goals: {
-        calories: 2278,
-        carbs: 285,
-        protein: 171,
-        fat: 51
-      },
-      allLogs: {},
-      inbodyHistory: [],
-      foodPresets: [...DEFAULT_PRESETS]
-    };
-
-    let currentDate = getTodayStr();
-    let currentFoodPhotoBase64 = '';
-    let currentManualPhotoDataUrl = '';
-    let baseLabelNutrition = null;
-    let isFavManageMode = false;
-
-    function getTodayStr() {
-      const d = new Date();
-      const offset = d.getTimezoneOffset() * 60000;
-      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
-    }
-
-    function getNowTimeStr() {
-      return new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-    }
-
-    function mapMealKey(rawKey) {
-      const k = String(rawKey || '').trim().toLowerCase();
-      if (k === 'breakfast' || k === '아침') return 'breakfast';
-      if (k === 'lunch' || k === '점심') return 'lunch';
-      if (k === 'dinner' || k === '저녁') return 'dinner';
-      return 'snack';
-    }
-
-    function getStateStats(state = appState) {
-      const dayKeys = Object.keys(state.allLogs || {});
-      let totalMeals = 0;
-      let activeDays = 0;
-      for (const d of dayKeys) {
-        const m = state.allLogs[d]?.meals || {};
-        const cnt = (m.breakfast?.length || 0) + (m.lunch?.length || 0) + (m.dinner?.length || 0) + (m.snack?.length || 0);
-        totalMeals += cnt;
-        if (cnt > 0 || (state.allLogs[d]?.waterCups || 0) > 0) activeDays++;
-      }
-      const inbodyCount = (state.inbodyHistory || []).length;
-      return { dayCount: dayKeys.length, activeDays, totalMeals, inbodyCount };
-    }
-
-    // ==================== 1. SCHEMA NORMALIZER (v2 & v3 완벽 병합/복구) ====================
-    function unwrapPayload(raw) {
-      let obj = raw;
-      if (typeof obj === 'string') {
-        try { obj = JSON.parse(obj); } catch (e) { return null; }
-      }
-      if (!obj || typeof obj !== 'object') return null;
-      for (const k of ['data', 'backup', 'payload', 'content', 'result']) {
-        if (obj[k] && !obj.allLogs && !obj.days) {
-          let inner = obj[k];
-          if (typeof inner === 'string') {
-            try { inner = JSON.parse(inner); } catch (e) {}
-          }
-          if (inner && typeof inner === 'object' && (inner.allLogs || inner.days || inner.profile)) {
-            return inner;
-          }
-        }
-      }
-      return obj;
-    }
-
-    function normalizeState(rawInput) {
-      const src = unwrapPayload(rawInput);
-      if (!src || typeof src !== 'object') return null;
-      if (!src.allLogs && !src.days && !src.profile && !src.inbodyHistory && !src.inbody) return null;
-
-      const p = src.profile || {};
-      const genderNorm = (p.gender === 'F' || p.gender === 'female') ? 'female' : 'male';
-      const profile = {
-        gender: genderNorm,
-        age: Number(p.age) || 42,
-        height: Number(p.height) || 174,
-        weight: Number(p.weight) || 84.5,
-        bodyFat: p.bodyFat ?? '',
-        formula: p.formula || 'mifflin',
-        activity: Number(p.activity) || 1.55,
-        goalOffset: p.goalOffset !== undefined ? Number(p.goalOffset) : -400,
-        macroPreset: p.macroPreset || p.ratio || '5:3:2'
-      };
-
-      let goals = null;
-      if (src.goals && Number(src.goals.calories) > 0) {
-        goals = {
-          calories: Math.round(Number(src.goals.calories)),
-          carbs: Math.round(Number(src.goals.carbs) || 0),
-          protein: Math.round(Number(src.goals.protein) || 0),
-          fat: Math.round(Number(src.goals.fat) || 0)
+        let loadedImg = null;
+        let state = {
+            zoom: 2.0,
+            offsetX: 0,
+            offsetY: 0,
+            bgColor: '#a7f3d0'
         };
-      } else {
-        goals = computeGoalsFromProfile(profile, Number(p.goalCal) || 0);
-      }
 
-      const allLogs = {};
-      if (src.allLogs && typeof src.allLogs === 'object') {
-        for (const [dateStr, log] of Object.entries(src.allLogs)) {
-          if (!log || typeof log !== 'object') continue;
-          const mObj = log.meals || {};
-          const normMeals = { breakfast: [], lunch: [], dinner: [], snack: [] };
-          for (const mk of ['breakfast', 'lunch', 'dinner', 'snack']) {
-            const arr = Array.isArray(mObj[mk]) ? mObj[mk] : [];
-            normMeals[mk] = arr.map(item => normalizeMealItem(item));
-          }
-          const waterCups = log.waterCups !== undefined
-            ? Number(log.waterCups) || 0
-            : Math.round((Number(log.water) || 0) / 250);
-          allLogs[dateStr] = { waterCups, meals: normMeals };
+        // 이미지 외곽 색상 자동 샘플링 (여백 빈틈 자연스럽게 채우기)
+        function sampleEdgeColor(img) {
+            try {
+                const tmp = document.createElement('canvas');
+                tmp.width = 16;
+                tmp.height = 16;
+                const tctx = tmp.getContext('2d');
+                tctx.drawImage(img, 0, 0, 16, 16);
+                const pixel = tctx.getImageData(8, 2, 1, 1).data;
+                const hex = '#' + [pixel[0], pixel[1], pixel[2]]
+                    .map(v => v.toString(16).padStart(2, '0')).join('');
+                return hex;
+            } catch (e) {
+                return '#a7f3d0';
+            }
         }
-      }
-      if (src.days && typeof src.days === 'object') {
-        for (const [dateStr, day] of Object.entries(src.days)) {
-          if (!day || typeof day !== 'object') continue;
-          if (!allLogs[dateStr]) {
-            allLogs[dateStr] = {
-              waterCups: Math.round((Number(day.water) || 0) / 250),
-              meals: { breakfast: [], lunch: [], dinner: [], snack: [] }
+
+        function renderCanvas() {
+            const size = canvas.width; // 512
+            ctx.clearRect(0, 0, size, size);
+
+            // 배경 채우기
+            ctx.fillStyle = state.bgColor;
+            ctx.fillRect(0, 0, size, size);
+
+            if (!loadedImg) return;
+
+            // 원본 비율을 유지하면서 512x512 정사각형을 덮는 기준 크기 계산 (찌그러짐 방지)
+            const imgRatio = loadedImg.width / loadedImg.height;
+            let baseW, baseH;
+            if (imgRatio > 1) {
+                baseH = size;
+                baseW = size * imgRatio;
+            } else {
+                baseW = size;
+                baseH = size / imgRatio;
+            }
+
+            const drawW = baseW * state.zoom;
+            const drawH = baseH * state.zoom;
+            const drawX = (size - drawW) / 2 + state.offsetX;
+            const drawY = (size - drawH) / 2 + state.offsetY;
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
+        }
+
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    loadedImg = img;
+                    state.bgColor = sampleEdgeColor(img);
+                    bgColorPicker.value = state.bgColor;
+                    state.zoom = 2.1;
+                    state.offsetX = 0;
+                    state.offsetY = 0;
+
+                    zoomSlider.value = Math.round(state.zoom * 100);
+                    zoomVal.textContent = `${zoomSlider.value}%`;
+                    offsetXSlider.value = 0;
+                    offsetYSlider.value = 0;
+                    offsetXVal.textContent = '0';
+                    offsetYVal.textContent = '0';
+
+                    emptyPlaceholder.classList.add('hidden');
+                    controlsBox.classList.remove('opacity-50', 'pointer-events-none');
+                    btnDownload.disabled = false;
+                    uploadLabelText.textContent = '다른 이미지로 바꾸기';
+                    renderCanvas();
+                };
+                img.src = ev.target.result;
             };
-          }
-          if (Array.isArray(day.meals)) {
-            for (const item of day.meals) {
-              const mk = mapMealKey(item.mealType);
-              const norm = normalizeMealItem(item);
-              if (!allLogs[dateStr].meals[mk].some(x => x.id === norm.id)) {
-                allLogs[dateStr].meals[mk].push(norm);
-              }
-            }
-          }
-        }
-      }
-
-      const rawInbody = Array.isArray(src.inbodyHistory) ? src.inbodyHistory
-        : (Array.isArray(src.inbody) ? src.inbody : []);
-      const inbodyHistory = rawInbody.map(r => ({
-        date: String(r.date || ''),
-        weight: Number(r.weight) || 0,
-        muscle: Number(r.muscle || r.skeletalMuscle) || 0,
-        fatPct: Number(r.fatPct || r.bodyFatPercent || r.bodyFat) || 0,
-        score: Number(r.score) || 0
-      })).filter(r => r.date && r.weight > 0);
-
-      const rawPresets = Array.isArray(src.foodPresets) ? src.foodPresets
-        : (Array.isArray(src.presets) ? src.presets : DEFAULT_PRESETS);
-      const foodPresets = rawPresets.length ? rawPresets.map(fp => ({
-        name: String(fp.name || '음식'),
-        calories: Number(fp.calories ?? fp.cal) || 0,
-        carbs: Number(fp.carbs ?? fp.carb) || 0,
-        protein: Number(fp.protein ?? fp.prot) || 0,
-        fat: Number(fp.fat) || 0,
-        emoji: fp.emoji || '🍽️'
-      })) : [...DEFAULT_PRESETS];
-
-      return {
-        app: 'GreenBite',
-        version: 2,
-        updatedAt: Number(src.updatedAt) || Date.now(),
-        profile,
-        goals,
-        allLogs,
-        inbodyHistory,
-        foodPresets
-      };
-    }
-
-    function normalizeMealItem(item) {
-      return {
-        id: String(item.id || (Date.now() + Math.random().toString(36).slice(2, 7))),
-        name: String(item.name || '음식'),
-        calories: Math.round(Number(item.calories ?? item.cal) || 0),
-        carbs: Number(item.carbs ?? item.carb) || 0,
-        protein: Number(item.protein ?? item.prot) || 0,
-        fat: Number(item.fat) || 0,
-        time: item.time || getNowTimeStr(),
-        photo: item.photo || null,
-        memo: item.memo || ''
-      };
-    }
-
-    function computeGoalsFromProfile(p, explicitCal = 0) {
-      const bmr = p.gender === 'male'
-        ? (10 * p.weight) + (6.25 * p.height) - (5 * p.age) + 5
-        : (10 * p.weight) + (6.25 * p.height) - (5 * p.age) - 161;
-      const tdee = Math.round(bmr * (Number(p.activity) || 1.55));
-      const cal = explicitCal > 0 ? Math.round(explicitCal) : Math.max(1200, tdee + (Number(p.goalOffset) || 0));
-      const parts = (p.macroPreset || '5:3:2').split(':').map(Number);
-      const sum = (parts[0] + parts[1] + parts[2]) || 10;
-      return {
-        calories: cal,
-        carbs: Math.round((cal * (parts[0] / sum)) / 4),
-        protein: Math.round((cal * (parts[1] / sum)) / 4),
-        fat: Math.round((cal * (parts[2] / sum)) / 9)
-      };
-    }
-
-    // ==================== 2. 3-TIER PERSISTENT STORAGE ====================
-    function openIDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function saveState() {
-      try {
-        appState.updatedAt = Date.now();
-        const json = JSON.stringify(appState);
-        try {
-          localStorage.setItem(PRIMARY_STORAGE_KEY, json);
-        } catch (e) {
-          console.warn('localStorage quota:', e);
-        }
-        const db = await openIDB();
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(appState, 'main');
-      } catch (e) {
-        console.error('Save error:', e);
-      }
-    }
-
-    async function hydrateState() {
-      if (navigator.storage && navigator.storage.persist) {
-        navigator.storage.persist().catch(() => {});
-      }
-      const candidates = [];
-
-      try {
-        const db = await openIDB();
-        const idbVal = await new Promise((resolve) => {
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get('main');
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
         });
-        const normIdb = normalizeState(idbVal);
-        if (normIdb) candidates.push(normIdb);
-      } catch (e) {}
 
-      const keysToTry = new Set(LEGACY_STORAGE_KEYS);
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.toLowerCase().includes('greenbite') || k.toLowerCase().includes('calorie'))) {
-          keysToTry.add(k);
-        }
-      }
-      for (const k of keysToTry) {
-        const raw = localStorage.getItem(k);
-        if (!raw) continue;
-        const norm = normalizeState(raw);
-        if (norm) candidates.push(norm);
-      }
-
-      if (candidates.length > 0) {
-        candidates.sort((a, b) => {
-          const statsA = getStateStats(a);
-          const statsB = getStateStats(b);
-          if (statsB.totalMeals !== statsA.totalMeals) return statsB.totalMeals - statsA.totalMeals;
-          if (statsB.activeDays !== statsA.activeDays) return statsB.activeDays - statsA.activeDays;
-          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        zoomSlider.addEventListener('input', () => {
+            state.zoom = Number(zoomSlider.value) / 100;
+            zoomVal.textContent = `${zoomSlider.value}%`;
+            renderCanvas();
         });
-        appState = candidates[0];
-        if (localStorage.getItem('greenbite_state_v2')) {
-          try { localStorage.removeItem('greenbite_state_v2'); } catch (e) {}
-        }
-        await saveState();
-      }
-    }
 
-    // ==================== 3. APP INIT & UPDATE CHECK ====================
-    async function initApp() {
-      await hydrateState();
-      document.getElementById('appVersionBadge').textContent = 'v' + APP_VERSION;
-      document.getElementById('datePicker').value = currentDate;
-      document.getElementById('ibDate').value = currentDate;
-
-      if (getGasUrl()) {
-        document.getElementById('headerSyncBtn').classList.remove('hidden');
-      }
-
-      loadProfileUI();
-      renderDietTab();
-      renderInbodyTab();
-      setupPullToRefresh();
-      checkForUpdate();
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkForUpdate();
-      });
-    }
-
-    async function checkForUpdate() {
-      try {
-        if (location.protocol === 'file:') return;
-        const res = await fetch(location.pathname + '?_chk=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return;
-        const text = await res.text();
-        const match = text.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
-        if (match && match[1] && match[1] !== APP_VERSION) {
-          document.getElementById('updateBannerText').textContent = `🚀 새 버전(v${match[1]})이 배포되었습니다!`;
-          document.getElementById('updateBanner').classList.remove('hidden');
-        }
-      } catch (e) {}
-    }
-
-    async function forceAppRefresh() {
-      await saveState();
-      const base = location.origin + location.pathname;
-      location.replace(base + '?_r=' + Date.now());
-    }
-
-    function setupPullToRefresh() {
-      let startY = 0, pulling = false;
-      const ind = document.getElementById('ptrIndicator');
-      const txt = document.getElementById('ptrText');
-      window.addEventListener('touchstart', (e) => {
-        if (window.scrollY === 0) { startY = e.touches[0].clientY; pulling = true; }
-      }, { passive: true });
-      window.addEventListener('touchmove', (e) => {
-        if (!pulling) return;
-        const diff = e.touches[0].clientY - startY;
-        if (diff > 10 && window.scrollY === 0) {
-          const h = Math.min(diff * 0.5, 64);
-          ind.style.height = h + 'px';
-          ind.style.opacity = Math.min(h / 45, 1);
-          txt.textContent = h >= 48 ? '🔄 놓으면 최신 버전으로 새로고침' : '⬇️ 당겨서 새로고침';
-        }
-      }, { passive: true });
-      window.addEventListener('touchend', () => {
-        if (!pulling) return;
-        pulling = false;
-        const h = parseFloat(ind.style.height) || 0;
-        if (h >= 48) {
-          txt.textContent = '🔄 업데이트 확인 중...';
-          forceAppRefresh();
-        } else {
-          ind.style.height = '0px';
-          ind.style.opacity = '0';
-        }
-      });
-    }
-
-    // ==================== 4. NAVIGATION & MODALS ====================
-    function switchTab(tab) {
-      ['diet', 'chat', 'inbody'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-        const nav = document.getElementById('nav-' + t);
-        nav.classList.toggle('tab-active', t === tab);
-        nav.classList.toggle('tab-inactive', t !== tab);
-      });
-      if (tab === 'inbody') renderInbodyTab();
-    }
-
-    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-    // ==================== 5. DIET TAB LOGIC ====================
-    function getDayLog(dateStr = currentDate) {
-      if (!appState.allLogs[dateStr]) {
-        appState.allLogs[dateStr] = {
-          waterCups: 0,
-          meals: { breakfast: [], lunch: [], dinner: [], snack: [] }
-        };
-      }
-      const log = appState.allLogs[dateStr];
-      if (!log.meals) log.meals = { breakfast: [], lunch: [], dinner: [], snack: [] };
-      for (const k of ['breakfast', 'lunch', 'dinner', 'snack']) {
-        if (!Array.isArray(log.meals[k])) log.meals[k] = [];
-      }
-      return log;
-    }
-
-    function changeDate(delta) {
-      const d = new Date(currentDate + 'T00:00:00');
-      d.setDate(d.getDate() + delta);
-      currentDate = d.toISOString().slice(0, 10);
-      document.getElementById('datePicker').value = currentDate;
-      renderDietTab();
-    }
-
-    function onDatePick(val) {
-      if (!val) return;
-      currentDate = val;
-      renderDietTab();
-    }
-
-    function goToday() {
-      currentDate = getTodayStr();
-      document.getElementById('datePicker').value = currentDate;
-      renderDietTab();
-    }
-
-    function renderDietTab() {
-      const day = getDayLog();
-      const goals = appState.goals || computeGoalsFromProfile(appState.profile);
-      const allItems = [
-        ...day.meals.breakfast,
-        ...day.meals.lunch,
-        ...day.meals.dinner,
-        ...day.meals.snack
-      ];
-
-      const totals = allItems.reduce((acc, m) => ({
-        cal: acc.cal + (Number(m.calories) || 0),
-        carb: acc.carb + (Number(m.carbs) || 0),
-        prot: acc.prot + (Number(m.protein) || 0),
-        fat: acc.fat + (Number(m.fat) || 0)
-      }), { cal: 0, carb: 0, prot: 0, fat: 0 });
-
-      const pct = Math.min(totals.cal / (goals.calories || 2000), 1);
-      const circ = 263.89;
-      const ring = document.getElementById('calRing');
-      ring.style.strokeDashoffset = circ * (1 - pct);
-      ring.style.stroke = totals.cal > goals.calories ? '#f43f5e' : '#10b981';
-
-      document.getElementById('totalCalText').textContent = Math.round(totals.cal).toLocaleString();
-      document.getElementById('goalCalText').textContent = `/ ${goals.calories.toLocaleString()} kcal`;
-
-      document.getElementById('carbStat').textContent = `${totals.carb.toFixed(1)} / ${goals.carbs}g`;
-      document.getElementById('protStat').textContent = `${totals.prot.toFixed(1)} / ${goals.protein}g`;
-      document.getElementById('fatStat').textContent = `${totals.fat.toFixed(1)} / ${goals.fat}g`;
-
-      document.getElementById('carbBar').style.width = Math.min((totals.carb / (goals.carbs || 1)) * 100, 100) + '%';
-      document.getElementById('protBar').style.width = Math.min((totals.prot / (goals.protein || 1)) * 100, 100) + '%';
-      document.getElementById('fatBar').style.width = Math.min((totals.fat / (goals.fat || 1)) * 100, 100) + '%';
-
-      const banner = document.getElementById('coachingBanner');
-      const cText = document.getElementById('coachingText');
-      if (totals.cal === 0) {
-        banner.className = 'mt-3 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-medium flex items-center gap-2';
-        cText.textContent = '오늘의 첫 식사를 기록해 보세요! 음식 사진 한 장이면 AI가 계산해 줍니다.';
-      } else if (totals.cal > goals.calories) {
-        const over = Math.round(totals.cal - goals.calories);
-        banner.className = 'mt-3 px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold flex items-center gap-2';
-        cText.textContent = `목표 칼로리를 ${over}kcal 초과했습니다. 가벼운 산책이나 수분 섭취를 권장해요!`;
-      } else {
-        const remain = Math.round(goals.calories - totals.cal);
-        const protRemain = Math.max(0, Math.round(goals.protein - totals.prot));
-        banner.className = 'mt-3 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-medium flex items-center gap-2';
-        cText.textContent = `남은 목표: ${remain}kcal (단백질 ${protRemain}g 더 채우면 좋아요!)`;
-      }
-
-      const cups = Number(day.waterCups) || 0;
-      const waterGoal = Math.round((Number(appState.profile.weight) || 80) * 33);
-      document.getElementById('waterCurrent').textContent = cups * 250;
-      document.getElementById('waterGoal').textContent = waterGoal;
-      document.getElementById('waterCupsText').textContent = cups;
-
-      const container = document.getElementById('mealsContainer');
-      const types = [
-        { key: 'breakfast', label: '아침', icon: '🌅' },
-        { key: 'lunch', label: '점심', icon: '☀️' },
-        { key: 'dinner', label: '저녁', icon: '🌙' },
-        { key: 'snack', label: '간식', icon: '🍎' }
-      ];
-      container.innerHTML = types.map(t => {
-        const list = day.meals[t.key] || [];
-        const subCal = Math.round(list.reduce((s, x) => s + (Number(x.calories) || 0), 0));
-        return `
-          <div class="glass-card p-3.5">
-            <div class="flex items-center justify-between mb-2">
-              <div class="flex items-center gap-1.5 font-bold text-sm text-gray-800">
-                <span>${t.icon}</span><span>${t.label}</span>
-                <span class="text-xs font-semibold text-emerald-600 ml-1">${subCal} kcal</span>
-              </div>
-              <button onclick="openAddMealModal('${t.key}')" class="text-xs bg-emerald-50 text-emerald-700 font-bold px-2.5 py-1 rounded-lg">+ 추가</button>
-            </div>
-            ${list.length === 0 ? `<div class="text-xs text-gray-400 py-1">기록된 식단이 없습니다.</div>` : `
-              <div class="space-y-2">
-                ${list.map(m => `
-                  <div class="flex items-center justify-between bg-gray-50/80 rounded-xl p-2.5 gap-2">
-                    ${m.photo ? `<img src="${m.photo}" onclick="openLightbox('${m.photo}')" class="w-11 h-11 rounded-lg object-cover flex-shrink-0 cursor-pointer">` : ''}
-                    <div class="flex-1 min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-gray-800 truncate">${escapeHtml(m.name)}</span>
-                        ${m.time ? `<span class="text-[10px] text-gray-400 flex-shrink-0">${escapeHtml(m.time)}</span>` : ''}
-                      </div>
-                      <div class="text-[11px] text-gray-500 mt-0.5">
-                        <b class="text-emerald-700">${Math.round(m.calories)}kcal</b> · 탄 ${Number(m.carbs).toFixed(1)}g · 단 ${Number(m.protein).toFixed(1)}g · 지 ${Number(m.fat).toFixed(1)}g
-                      </div>
-                      ${m.memo ? `<div class="text-[10px] text-gray-400 truncate mt-0.5">📝 ${escapeHtml(m.memo)}</div>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                      <button onclick="editMeal('${t.key}', '${m.id}')" class="text-xs text-gray-400 hover:text-emerald-600 px-1.5 py-1">✏️</button>
-                      <button onclick="deleteMeal('${t.key}', '${m.id}')" class="text-xs text-gray-400 hover:text-rose-500 px-1.5 py-1">🗑️</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            `}
-          </div>
-        `;
-      }).join('');
-
-      const photos = allItems.filter(m => m.photo);
-      const feedSec = document.getElementById('photoFeedSection');
-      if (photos.length > 0) {
-        feedSec.classList.remove('hidden');
-        document.getElementById('photoFeedGrid').innerHTML = photos.map(m => `
-          <div class="relative aspect-square rounded-xl overflow-hidden cursor-pointer" onclick="openLightbox('${m.photo}')">
-            <img src="${m.photo}" class="w-full h-full object-cover">
-            <div class="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5 truncate">${escapeHtml(m.name)}</div>
-          </div>
-        `).join('');
-      } else {
-        feedSec.classList.add('hidden');
-      }
-    }
-
-    function addWaterCups(delta) {
-      const day = getDayLog();
-      day.waterCups = Math.max(0, (Number(day.waterCups) || 0) + delta);
-      saveState();
-      renderDietTab();
-    }
-
-    function deleteMeal(mealKey, id) {
-      if (!confirm('이 식단 기록을 삭제할까요?')) return;
-      const day = getDayLog();
-      day.meals[mealKey] = day.meals[mealKey].filter(m => m.id !== id);
-      saveState();
-      renderDietTab();
-    }
-
-    function openLightbox(src) {
-      document.getElementById('lightboxImg').src = src;
-      openModal('lightboxModal');
-    }
-
-    // ==================== 6. GEMINI API CLIENT (v3.2: AQ. 키 헤더 인증 + 3.8-flash + 상세 오류 표시) ====================
-    function getGeminiApiKey() {
-      const raw = localStorage.getItem('gb_gemini_key') || localStorage.getItem('gemini_api_key') || '';
-      return raw.replace(/\s+/g, '').trim();
-    }
-
-    async function callGeminiVisionJson(apiKey, prompt, base64Image) {
-      const cleanKey = String(apiKey || '').replace(/\s+/g, '').trim();
-      if (!cleanKey) throw new Error('Gemini API 키가 비어 있습니다.');
-
-      const errors = [];
-      for (const model of GEMINI_MODELS) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-        const body = {
-          contents: [{
-            parts: base64Image
-              ? [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Image } }]
-              : [{ text: prompt }]
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2
-          }
-        };
-
-        try {
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': cleanKey
-            },
-            body: JSON.stringify(body)
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const txt = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            if (!txt) {
-              errors.push(`[${model}] 빈 응답 반환`);
-              continue;
-            }
-            const cleaned = txt.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
-            return JSON.parse(cleaned);
-          } else {
-            const errJson = await res.json().catch(() => ({}));
-            const msg = errJson.error?.message || `HTTP ${res.status}`;
-            errors.push(`[${model}] HTTP ${res.status}: ${msg}`);
-          }
-        } catch (netErr) {
-          errors.push(`[${model}] 네트워크/파싱 오류: ${netErr.message}`);
-        }
-      }
-      throw new Error(errors.join('\n'));
-    }
-
-    async function testGeminiApiKey() {
-      const inputVal = document.getElementById('settingApiKey').value.replace(/\s+/g, '').trim();
-      const keyToTest = inputVal || getGeminiApiKey();
-      if (!keyToTest) return alert('테스트할 Gemini API 키를 먼저 입력해주세요.');
-
-      const btn = document.getElementById('btnTestApiKey');
-      btn.disabled = true;
-      btn.textContent = '⏳ 연결 테스트 중...';
-
-      try {
-        const res = await callGeminiVisionJson(
-          keyToTest,
-          '아래 JSON 형식으로만 답하세요: {"ok": true, "message": "연결 성공"}',
-          null
-        );
-        localStorage.setItem('gb_gemini_key', keyToTest);
-        localStorage.setItem('gemini_api_key', keyToTest);
-        alert(`✅ Gemini API 연결 성공!\n응답: ${res.message || '정상 작동'} (키가 자동 저장되었습니다.)`);
-      } catch (e) {
-        alert('❌ API 키 연결 실패:\n\n' + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🧪 API 키 연결 테스트';
-      }
-    }
-
-    // ==================== 7. 음식 사진 AI 자동 분석 ====================
-    function compressImage(file, maxSize = 800, quality = 0.75) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            let { width, height } = img;
-            if (width > height && width > maxSize) {
-              height = Math.round((height * maxSize) / width);
-              width = maxSize;
-            } else if (height > maxSize) {
-              width = Math.round((width * maxSize) / height);
-              height = maxSize;
-            }
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function getDefaultMealKeyByTime() {
-      const h = new Date().getHours();
-      if (h < 11) return 'breakfast';
-      if (h < 15) return 'lunch';
-      if (h < 21) return 'dinner';
-      return 'snack';
-    }
-
-    function openFoodPhotoModal() {
-      currentFoodPhotoBase64 = '';
-      document.getElementById('foodPhotoInput').value = '';
-      document.getElementById('foodCameraInput').value = '';
-      document.getElementById('foodPhotoPreview').classList.add('hidden');
-      document.getElementById('foodHintBox').classList.add('hidden');
-      document.getElementById('foodHintInput').value = '';
-      document.getElementById('foodPhotoLoading').classList.add('hidden');
-      document.getElementById('foodPhotoResult').classList.add('hidden');
-      document.getElementById('fpMemo').value = '';
-      document.getElementById('fpMealType').value = getDefaultMealKeyByTime();
-      openModal('foodPhotoModal');
-    }
-
-    async function handleFoodPhotoSelect(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const apiKey = getGeminiApiKey();
-      if (!apiKey) {
-        alert('설정(⚙️)에서 Gemini API 키를 먼저 입력해주세요.');
-        closeModal('foodPhotoModal');
-        openSettingsModal();
-        return;
-      }
-
-      const dataUrl = await compressImage(file, 800, 0.75);
-      currentFoodPhotoBase64 = dataUrl.split(',')[1];
-      const preview = document.getElementById('foodPhotoPreview');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('foodHintBox').classList.remove('hidden');
-
-      await runFoodPhotoAnalysis();
-    }
-
-    async function reanalyzeFoodPhoto() {
-      if (!currentFoodPhotoBase64) return;
-      await runFoodPhotoAnalysis(document.getElementById('foodHintInput').value.trim());
-    }
-
-    async function runFoodPhotoAnalysis(userHint = '') {
-      const apiKey = getGeminiApiKey();
-      document.getElementById('foodPhotoLoading').classList.remove('hidden');
-      document.getElementById('foodPhotoResult').classList.add('hidden');
-
-      const prompt = `당신은 15년 경력의 전문 임상 영양사입니다.
-사진 속 메인 음식의 구성 재료와 추정 중량(g)을 정밀 분석하여 총 칼로리(kcal)와 탄수화물(g), 단백질(g), 지방(g)을 계산하세요.
-${userHint ? `사용자 추가 정보: "${userHint}" (이 정보를 최우선으로 반영해 계산하세요.)` : ''}
-반드시 아래 JSON 형식으로만 응답하세요:
-{
-  "foodName": "대표 음식 이름 (한국어)",
-  "calories": 125,
-  "carbs": 9.0,
-  "protein": 5.5,
-  "fat": 7.0,
-  "breakdown": ["재료1 (추정중량g): 칼로리kcal", "재료2 (추정중량g): 칼로리kcal"],
-  "note": "드레싱이나 재료 차이에 따른 칼로리 변동 참고사항 1줄"
-}`;
-
-      try {
-        const result = await callGeminiVisionJson(apiKey, prompt, currentFoodPhotoBase64);
-        document.getElementById('fpName').value = result.foodName || '인식된 음식';
-        document.getElementById('fpCal').value = Math.round(result.calories || 0);
-        document.getElementById('fpCarb').value = Number(result.carbs || 0).toFixed(1);
-        document.getElementById('fpProt').value = Number(result.protein || 0).toFixed(1);
-        document.getElementById('fpFat').value = Number(result.fat || 0).toFixed(1);
-        document.getElementById('fpBreakdown').innerHTML = (result.breakdown || []).map(b => `• ${escapeHtml(b)}`).join('<br>');
-        document.getElementById('fpNote').textContent = result.note ? `💡 ${result.note}` : '';
-        document.getElementById('foodPhotoResult').classList.remove('hidden');
-      } catch (err) {
-        alert('AI 분석 실패:\n\n' + err.message);
-      } finally {
-        document.getElementById('foodPhotoLoading').classList.add('hidden');
-      }
-    }
-
-    function saveFoodPhotoToDiet() {
-      const mealKey = mapMealKey(document.getElementById('fpMealType').value);
-      const name = document.getElementById('fpName').value.trim() || '사진 음식';
-      const meal = {
-        id: Date.now() + Math.random().toString(36).slice(2, 7),
-        name,
-        calories: Math.round(Number(document.getElementById('fpCal').value) || 0),
-        carbs: Number(document.getElementById('fpCarb').value) || 0,
-        protein: Number(document.getElementById('fpProt').value) || 0,
-        fat: Number(document.getElementById('fpFat').value) || 0,
-        time: getNowTimeStr(),
-        photo: document.getElementById('foodPhotoPreview').src || null,
-        memo: document.getElementById('fpMemo').value.trim() || '[AI 사진 분석]'
-      };
-      getDayLog().meals[mealKey].push(meal);
-      saveState();
-      renderDietTab();
-      closeModal('foodPhotoModal');
-    }
-
-    // ==================== 8. 영양성분표 OCR 스캔 ====================
-    function openLabelOcrModal() {
-      baseLabelNutrition = null;
-      document.getElementById('labelPhotoInput').value = '';
-      document.getElementById('labelPhotoPreview').classList.add('hidden');
-      document.getElementById('labelLoading').classList.add('hidden');
-      document.getElementById('labelResult').classList.add('hidden');
-      document.getElementById('lbMealType').value = getDefaultMealKeyByTime();
-      openModal('labelOcrModal');
-    }
-
-    async function handleLabelPhotoSelect(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const apiKey = getGeminiApiKey();
-      if (!apiKey) {
-        alert('설정(⚙️)에서 Gemini API 키를 먼저 입력해주세요.');
-        return;
-      }
-      const dataUrl = await compressImage(file, 1000, 0.8);
-      const preview = document.getElementById('labelPhotoPreview');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('labelLoading').classList.remove('hidden');
-      document.getElementById('labelResult').classList.add('hidden');
-
-      const prompt = `사진 속 제품 영양성분표의 총 내용량(또는 1회 제공량) 기준 수치를 읽어 JSON으로만 반환하세요:
-{"name": "제품명(모르면 영양성분표 스캔 제품)", "calories": 0, "carbs": 0, "protein": 0, "fat": 0}`;
-
-      try {
-        const res = await callGeminiVisionJson(apiKey, prompt, dataUrl.split(',')[1]);
-        baseLabelNutrition = {
-          name: res.name || '영양성분표 스캔 제품',
-          calories: Number(res.calories) || 0,
-          carbs: Number(res.carbs) || 0,
-          protein: Number(res.protein) || 0,
-          fat: Number(res.fat) || 0
-        };
-        applyLabelMultiplier(1);
-        document.getElementById('labelResult').classList.remove('hidden');
-      } catch (e) {
-        alert('영양성분표 인식 실패:\n\n' + e.message);
-      } finally {
-        document.getElementById('labelLoading').classList.add('hidden');
-      }
-    }
-
-    function applyLabelMultiplier(mult) {
-      if (!baseLabelNutrition) return;
-      document.getElementById('lbName').value = mult === 1 ? baseLabelNutrition.name : `${baseLabelNutrition.name} (${mult}x)`;
-      document.getElementById('lbCal').value = Math.round(baseLabelNutrition.calories * mult);
-      document.getElementById('lbCarb').value = (baseLabelNutrition.carbs * mult).toFixed(1);
-      document.getElementById('lbProt').value = (baseLabelNutrition.protein * mult).toFixed(1);
-      document.getElementById('lbFat').value = (baseLabelNutrition.fat * mult).toFixed(1);
-    }
-
-    function saveLabelToDiet() {
-      const mealKey = mapMealKey(document.getElementById('lbMealType').value);
-      getDayLog().meals[mealKey].push({
-        id: Date.now() + Math.random().toString(36).slice(2, 7),
-        name: document.getElementById('lbName').value.trim() || '영양성분표 스캔 제품',
-        calories: Math.round(Number(document.getElementById('lbCal').value) || 0),
-        carbs: Number(document.getElementById('lbCarb').value) || 0,
-        protein: Number(document.getElementById('lbProt').value) || 0,
-        fat: Number(document.getElementById('lbFat').value) || 0,
-        time: getNowTimeStr(),
-        photo: document.getElementById('labelPhotoPreview').src || null,
-        memo: '영양표 OCR 인식 기준'
-      });
-      saveState();
-      renderDietTab();
-      closeModal('labelOcrModal');
-    }
-
-    // ==================== 9. MANUAL INPUT & FAVORITES ====================
-    function openAddMealModal(mealKey = null) {
-      document.getElementById('editMealId').value = '';
-      document.getElementById('editOrigMealKey').value = '';
-      document.getElementById('addMealModalTitle').textContent = '✏️ 식단 기록';
-      document.getElementById('mMealType').value = mealKey ? mapMealKey(mealKey) : getDefaultMealKeyByTime();
-      document.getElementById('mName').value = '';
-      document.getElementById('mCal').value = '';
-      document.getElementById('mCarb').value = '';
-      document.getElementById('mProt').value = '';
-      document.getElementById('mFat').value = '';
-      document.getElementById('mMemo').value = '';
-      document.getElementById('mSaveFavorite').checked = false;
-      currentManualPhotoDataUrl = '';
-      document.getElementById('mPhotoPreview').classList.add('hidden');
-      isFavManageMode = false;
-      renderPresets();
-      openModal('addMealModal');
-    }
-
-    function editMeal(mealKey, id) {
-      const m = (getDayLog().meals[mealKey] || []).find(x => x.id === id);
-      if (!m) return;
-      document.getElementById('editMealId').value = m.id;
-      document.getElementById('editOrigMealKey').value = mealKey;
-      document.getElementById('addMealModalTitle').textContent = '✏️ 식단 수정';
-      document.getElementById('mMealType').value = mealKey;
-      document.getElementById('mName').value = m.name;
-      document.getElementById('mCal').value = m.calories;
-      document.getElementById('mCarb').value = m.carbs;
-      document.getElementById('mProt').value = m.protein;
-      document.getElementById('mFat').value = m.fat;
-      document.getElementById('mMemo').value = m.memo || '';
-      currentManualPhotoDataUrl = m.photo || '';
-      const prev = document.getElementById('mPhotoPreview');
-      if (m.photo) { prev.src = m.photo; prev.classList.remove('hidden'); } else { prev.classList.add('hidden'); }
-      renderPresets();
-      openModal('addMealModal');
-    }
-
-    function toggleFavoriteManage() {
-      isFavManageMode = !isFavManageMode;
-      document.getElementById('btnFavManage').textContent = isFavManageMode ? '완료' : '편집';
-      renderPresets();
-    }
-
-    function renderPresets() {
-      const el = document.getElementById('presetsList');
-      el.innerHTML = appState.foodPresets.map((p, idx) => `
-        <button type="button" onclick="${isFavManageMode ? `deletePreset(${idx})` : `applyPreset(${idx})`}"
-          class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${isFavManageMode ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'}">
-          ${p.emoji || '🍽️'} ${escapeHtml(p.name)} ${isFavManageMode ? '✕' : ''}
-        </button>
-      `).join('');
-    }
-
-    function applyPreset(idx) {
-      const p = appState.foodPresets[idx];
-      if (!p) return;
-      document.getElementById('mName').value = p.name;
-      document.getElementById('mCal').value = p.calories;
-      document.getElementById('mCarb').value = p.carbs;
-      document.getElementById('mProt').value = p.protein;
-      document.getElementById('mFat').value = p.fat;
-    }
-
-    function deletePreset(idx) {
-      appState.foodPresets.splice(idx, 1);
-      saveState();
-      renderPresets();
-    }
-
-    async function handleManualPhoto(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      currentManualPhotoDataUrl = await compressImage(file, 600, 0.72);
-      const prev = document.getElementById('mPhotoPreview');
-      prev.src = currentManualPhotoDataUrl;
-      prev.classList.remove('hidden');
-    }
-
-    function saveManualMeal() {
-      const name = document.getElementById('mName').value.trim();
-      if (!name) return alert('음식명을 입력해주세요.');
-      const calories = Math.round(Number(document.getElementById('mCal').value) || 0);
-      const carbs = Number(document.getElementById('mCarb').value) || 0;
-      const protein = Number(document.getElementById('mProt').value) || 0;
-      const fat = Number(document.getElementById('mFat').value) || 0;
-      const memo = document.getElementById('mMemo').value.trim();
-      const mealKey = mapMealKey(document.getElementById('mMealType').value);
-      const editId = document.getElementById('editMealId').value;
-      const origKey = document.getElementById('editOrigMealKey').value;
-
-      const day = getDayLog();
-      if (editId && origKey) {
-        const origList = day.meals[origKey] || [];
-        const idx = origList.findIndex(x => x.id === editId);
-        if (idx >= 0) {
-          const updated = { ...origList[idx], name, calories, carbs, protein, fat, memo, photo: currentManualPhotoDataUrl || null };
-          if (origKey === mealKey) {
-            origList[idx] = updated;
-          } else {
-            origList.splice(idx, 1);
-            day.meals[mealKey].push(updated);
-          }
-        }
-      } else {
-        day.meals[mealKey].push({
-          id: Date.now() + Math.random().toString(36).slice(2, 7),
-          name,
-          calories,
-          carbs,
-          protein,
-          fat,
-          time: getNowTimeStr(),
-          photo: currentManualPhotoDataUrl || null,
-          memo
+        offsetXSlider.addEventListener('input', () => {
+            state.offsetX = Number(offsetXSlider.value);
+            offsetXVal.textContent = String(state.offsetX);
+            renderCanvas();
         });
-      }
 
-      if (document.getElementById('mSaveFavorite').checked) {
-        appState.foodPresets.unshift({ name, calories, carbs, protein, fat, emoji: '⭐' });
-      }
+        offsetYSlider.addEventListener('input', () => {
+            state.offsetY = Number(offsetYSlider.value);
+            offsetYVal.textContent = String(state.offsetY);
+            renderCanvas();
+        });
 
-      saveState();
-      renderDietTab();
-      closeModal('addMealModal');
-    }
+        bgColorPicker.addEventListener('input', () => {
+            state.bgColor = bgColorPicker.value;
+            renderCanvas();
+        });
 
-    // ==================== 10. AI NUTRITION CHATBOT ====================
-    function clearChat() {
-      document.getElementById('chatMessages').innerHTML = `
-        <div class="bg-emerald-50 text-emerald-900 p-3 rounded-2xl rounded-tl-sm max-w-[88%] text-xs leading-relaxed">
-          대화가 초기화되었습니다. 음식의 칼로리나 식단 조언을 물어보세요!
-        </div>`;
-    }
+        btnReset.addEventListener('click', () => {
+            state.zoom = 2.1;
+            state.offsetX = 0;
+            state.offsetY = 0;
+            zoomSlider.value = 210;
+            zoomVal.textContent = '210%';
+            offsetXSlider.value = 0;
+            offsetYSlider.value = 0;
+            offsetXVal.textContent = '0';
+            offsetYVal.textContent = '0';
+            renderCanvas();
+        });
 
-    async function sendChatMessage() {
-      const input = document.getElementById('chatInput');
-      const msg = input.value.trim();
-      if (!msg) return;
-      input.value = '';
+        // 드래그(터치/마우스)로 간편 위치 조정
+        let dragging = false;
+        let lastX = 0, lastY = 0;
 
-      const box = document.getElementById('chatMessages');
-      box.innerHTML += `<div class="flex justify-end"><div class="bg-emerald-500 text-white p-3 rounded-2xl rounded-tr-sm max-w-[85%] text-xs">${escapeHtml(msg)}</div></div>`;
-      const loadingId = 'chat_load_' + Date.now();
-      box.innerHTML += `<div id="${loadingId}" class="bg-gray-100 text-gray-500 p-2.5 rounded-2xl max-w-[70%] text-xs">🤖 분석 중...</div>`;
-      box.scrollTop = box.scrollHeight;
+        const startDrag = (x, y) => {
+            if (!loadedImg) return;
+            dragging = true;
+            lastX = x;
+            lastY = y;
+        };
+        const moveDrag = (x, y) => {
+            if (!dragging || !loadedImg) return;
+            const scaleFactor = 512 / previewWrapper.clientWidth;
+            state.offsetX = Math.max(-200, Math.min(200, Math.round(state.offsetX + (x - lastX) * scaleFactor)));
+            state.offsetY = Math.max(-200, Math.min(200, Math.round(state.offsetY + (y - lastY) * scaleFactor)));
+            lastX = x;
+            lastY = y;
+            offsetXSlider.value = state.offsetX;
+            offsetYSlider.value = state.offsetY;
+            offsetXVal.textContent = String(state.offsetX);
+            offsetYVal.textContent = String(state.offsetY);
+            renderCanvas();
+        };
+        const endDrag = () => { dragging = false; };
 
-      const apiKey = getGeminiApiKey();
-      if (!apiKey) {
-        document.getElementById(loadingId).innerHTML = '설정(⚙️)에서 Gemini API 키를 입력하시면 AI 영양 코치와 원클릭 식단 추가 기능을 이용하실 수 있습니다.';
-        return;
-      }
+        previewWrapper.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+        window.addEventListener('mouseup', endDrag);
 
-      const prompt = `당신은 친절한 한국어 영양 코치입니다. 사용자 질문: "${msg}"
-반드시 아래 JSON 형식으로 응답하세요. 음식 영양정보 질문이라면 food 필드를 채우고, 일반 질문이면 food를 null로 두세요:
-{
-  "reply": "친절하고 간결한 답변 (한국어)",
-  "food": { "name": "음식명", "calories": 300, "carbs": 40, "protein": 15, "fat": 8, "portion": "1인분" }
-}`;
-
-      try {
-        const res = await callGeminiVisionJson(apiKey, prompt, null);
-        const food = res.food;
-        let btnHtml = '';
-        if (food && food.name) {
-          const payload = encodeURIComponent(JSON.stringify(food));
-          btnHtml = `
-            <div class="mt-2 pt-2 border-t border-emerald-200/70 flex items-center justify-between gap-2">
-              <div class="text-[11px] font-bold text-emerald-900">${escapeHtml(food.name)} (${Math.round(food.calories)}kcal)</div>
-              <button onclick="addFoodFromChatbot('${payload}')" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg flex-shrink-0">+ 식단에 추가</button>
-            </div>`;
-        }
-        document.getElementById(loadingId).outerHTML = `
-          <div class="bg-emerald-50 text-emerald-950 p-3 rounded-2xl rounded-tl-sm max-w-[90%] text-xs leading-relaxed">
-            ${escapeHtml(res.reply || '').replace(/\n/g, '<br>')}
-            ${btnHtml}
-          </div>`;
-      } catch (e) {
-        document.getElementById(loadingId).innerHTML = `<div class="text-rose-600 whitespace-pre-wrap">오류가 발생했습니다:\n${escapeHtml(e.message)}</div>`;
-      }
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function addFoodFromChatbot(encoded) {
-      const f = typeof encoded === 'string' ? JSON.parse(decodeURIComponent(encoded)) : encoded;
-      const mealKey = mapMealKey(f.mealType || getDefaultMealKeyByTime());
-      getDayLog().meals[mealKey].push({
-        id: Date.now() + Math.random().toString(36).slice(2, 7),
-        name: f.name,
-        calories: Math.round(Number(f.calories) || 0),
-        carbs: Number(f.carbs) || 0,
-        protein: Number(f.protein) || 0,
-        fat: Number(f.fat) || 0,
-        time: getNowTimeStr(),
-        photo: null,
-        memo: f.portion ? `[챗봇] ${f.portion}` : '[챗봇]'
-      });
-      saveState();
-      renderDietTab();
-      alert(`'${f.name}'이(가) 오늘 식단에 추가되었습니다!`);
-    }
-
-    // ==================== 11. PROFILE & INBODY ====================
-    function loadProfileUI() {
-      const p = appState.profile;
-      const g = appState.goals || computeGoalsFromProfile(p);
-      document.getElementById('profGender').value = p.gender === 'female' ? 'female' : 'male';
-      document.getElementById('profAge').value = p.age;
-      document.getElementById('profHeight').value = p.height;
-      document.getElementById('profWeight').value = p.weight;
-      document.getElementById('profActivity').value = p.activity;
-      document.getElementById('profGoalOffset').value = p.goalOffset ?? -400;
-      document.getElementById('profGoalCal').value = g.calories;
-      document.getElementById('profRatio').value = p.macroPreset || '5:3:2';
-      updateBmrDisplay();
-    }
-
-    function recalcGoalsFromProfile() {
-      const tempProf = {
-        gender: document.getElementById('profGender').value,
-        age: Number(document.getElementById('profAge').value) || 42,
-        height: Number(document.getElementById('profHeight').value) || 174,
-        weight: Number(document.getElementById('profWeight').value) || 84.5,
-        activity: Number(document.getElementById('profActivity').value) || 1.55,
-        goalOffset: Number(document.getElementById('profGoalOffset').value) || 0,
-        macroPreset: document.getElementById('profRatio').value
-      };
-      const newGoals = computeGoalsFromProfile(tempProf, 0);
-      document.getElementById('profGoalCal').value = newGoals.calories;
-      updateBmrDisplay(tempProf);
-    }
-
-    function updateBmrDisplay(p = appState.profile) {
-      const bmr = p.gender === 'male'
-        ? (10 * p.weight) + (6.25 * p.height) - (5 * p.age) + 5
-        : (10 * p.weight) + (6.25 * p.height) - (5 * p.age) - 161;
-      const tdee = bmr * (Number(p.activity) || 1.55);
-      document.getElementById('bmrVal').textContent = Math.round(bmr);
-      document.getElementById('tdeeVal').textContent = Math.round(tdee);
-      document.getElementById('waterRecVal').textContent = Math.round(p.weight * 33);
-    }
-
-    function saveProfile() {
-      const newProf = {
-        ...appState.profile,
-        gender: document.getElementById('profGender').value,
-        age: Number(document.getElementById('profAge').value) || 42,
-        height: Number(document.getElementById('profHeight').value) || 174,
-        weight: Number(document.getElementById('profWeight').value) || 84.5,
-        activity: Number(document.getElementById('profActivity').value) || 1.55,
-        goalOffset: Number(document.getElementById('profGoalOffset').value) || 0,
-        macroPreset: document.getElementById('profRatio').value
-      };
-      const explicitCal = Number(document.getElementById('profGoalCal').value) || 0;
-      appState.profile = newProf;
-      appState.goals = computeGoalsFromProfile(newProf, explicitCal);
-      updateBmrDisplay();
-      saveState();
-      renderDietTab();
-      alert('프로필과 목표가 저장되었습니다.');
-    }
-
-    function addInbodyRecord() {
-      const date = document.getElementById('ibDate').value || getTodayStr();
-      const weight = Number(document.getElementById('ibWeight').value);
-      const muscle = Number(document.getElementById('ibMuscle').value) || 0;
-      const fatPct = Number(document.getElementById('ibFatPct').value) || 0;
-      const score = Number(document.getElementById('ibScore').value) || 0;
-      if (!weight) return alert('체중을 입력해주세요.');
-
-      const idx = appState.inbodyHistory.findIndex(x => x.date === date);
-      const rec = { date, weight, muscle, fatPct, score };
-      if (idx >= 0) appState.inbodyHistory[idx] = rec; else appState.inbodyHistory.push(rec);
-      appState.inbodyHistory.sort((a, b) => a.date.localeCompare(b.date));
-      appState.profile.weight = weight;
-
-      document.getElementById('ibWeight').value = '';
-      document.getElementById('ibMuscle').value = '';
-      document.getElementById('ibFatPct').value = '';
-      document.getElementById('ibScore').value = '';
-      saveState();
-      loadProfileUI();
-      renderInbodyTab();
-    }
-
-    async function handleInbodyCsvUpload(event) {
-      const files = Array.from(event.target.files || []);
-      let added = 0;
-      for (const file of files) {
-        const buf = await file.arrayBuffer();
-        let text = new TextDecoder('utf-8').decode(buf);
-        if (text.includes('\ufffd')) text = new TextDecoder('euc-kr').decode(buf);
-        const lines = text.split(/\r?\n/).filter(l => l.trim());
-        for (const line of lines) {
-          const cols = line.split(',').map(c => c.replace(/"/g, '').trim());
-          const dateMatch = cols.find(c => /^\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}/.test(c));
-          if (!dateMatch) continue;
-          const nums = cols.filter(c => /^\d+(\.\d+)?$/.test(c)).map(Number);
-          if (nums.length >= 2) {
-            const normDate = dateMatch.slice(0, 10).replace(/[./]/g, '-');
-            const weight = nums[0];
-            const muscle = nums[1] || 0;
-            const fatPct = nums[2] || 0;
-            if (!appState.inbodyHistory.some(x => x.date === normDate)) {
-              appState.inbodyHistory.push({ date: normDate, weight, muscle, fatPct, score: 0 });
-              added++;
+        previewWrapper.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        previewWrapper.addEventListener('touchmove', e => {
+            if (dragging && e.touches.length === 1) {
+                e.preventDefault();
+                moveDrag(e.touches[0].clientX, e.touches[0].clientY);
             }
-          }
-        }
-      }
-      appState.inbodyHistory.sort((a, b) => a.date.localeCompare(b.date));
-      saveState();
-      renderInbodyTab();
-      alert(`CSV에서 ${added}건의 새 인바디 기록을 불러왔습니다.`);
-    }
+        }, { passive: false });
+        window.addEventListener('touchend', endDrag);
 
-    function deleteInbody(date) {
-      appState.inbodyHistory = appState.inbodyHistory.filter(x => x.date !== date);
-      saveState();
-      renderInbodyTab();
-    }
-
-    function renderInbodyTab() {
-      const list = [...appState.inbodyHistory].reverse();
-      document.getElementById('inbodyList').innerHTML = list.length === 0
-        ? '<div class="text-xs text-gray-400 text-center py-3">저장된 인바디 기록이 없습니다.</div>'
-        : list.map(r => `
-          <div class="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-xl text-xs">
-            <div>
-              <span class="font-bold text-gray-800">${r.date}</span>
-              <span class="ml-2 text-emerald-700 font-bold">${r.weight}kg</span>
-              ${r.muscle ? `<span class="ml-1.5 text-gray-500">근육 ${r.muscle}kg</span>` : ''}
-              ${r.fatPct ? `<span class="ml-1.5 text-gray-500">체지방 ${r.fatPct}%</span>` : ''}
-            </div>
-            <button onclick="deleteInbody('${r.date}')" class="text-gray-400 hover:text-rose-500">✕</button>
-          </div>
-        `).join('');
-
-      const chartBox = document.getElementById('inbodyChartSvg');
-      const recent = appState.inbodyHistory.slice(-10);
-      if (recent.length < 2) {
-        chartBox.innerHTML = '인바디 기록을 2개 이상 추가하면 추이 그래프가 표시됩니다.';
-        return;
-      }
-      const w = 320, h = 120, pad = 20;
-      const weights = recent.map(r => r.weight);
-      const minW = Math.min(...weights) - 1, maxW = Math.max(...weights) + 1;
-      const pts = recent.map((r, i) => {
-        const x = pad + (i * (w - pad * 2)) / (recent.length - 1);
-        const y = h - pad - ((r.weight - minW) / (maxW - minW || 1)) * (h - pad * 2);
-        return { x, y, r };
-      });
-      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      chartBox.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full">
-          <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="${poly}" />
-          ${pts.map(p => `
-            <circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#059669" />
-            <text x="${p.x}" y="${p.y - 7}" text-anchor="middle" font-size="9" fill="#374151" font-weight="bold">${p.r.weight}</text>
-            <text x="${p.x}" y="${h - 4}" text-anchor="middle" font-size="8" fill="#9ca3af">${p.r.date.slice(5)}</text>
-          `).join('')}
-        </svg>`;
-    }
-
-    // ==================== 12. SETTINGS, CLOUD SYNC (빈 데이터 덮어쓰기 방지) & DEPLOY ====================
-    function getGasUrl() {
-      return (localStorage.getItem('gb_gas_url') || localStorage.getItem('greenbite_gas_url') || '').trim();
-    }
-
-    function openSettingsModal() {
-      document.getElementById('settingApiKey').value = getGeminiApiKey();
-      document.getElementById('settingGasUrl').value = getGasUrl();
-      const stats = getStateStats();
-      document.getElementById('cloudStatusBadge').textContent = `로컬 ${stats.activeDays}일 · ${stats.totalMeals}식단`;
-      openModal('settingsModal');
-    }
-
-    function saveApiKey() {
-      const k = document.getElementById('settingApiKey').value.replace(/\s+/g, '').trim();
-      localStorage.setItem('gb_gemini_key', k);
-      localStorage.setItem('gemini_api_key', k);
-      document.getElementById('settingApiKey').value = k;
-      alert('Gemini API 키가 안전하게 저장되었습니다.');
-    }
-
-    async function quickCloudSync() {
-      if (!confirm('구글 드라이브에서 최신 백업을 불러올까요?')) return;
-      await syncFromCloud(true);
-    }
-
-    async function syncFromCloud(silentClose = false) {
-      const inputEl = document.getElementById('settingGasUrl');
-      const url = (inputEl && inputEl.value.trim()) || getGasUrl();
-      if (!url) return alert('Apps Script URL을 입력해주세요.');
-      localStorage.setItem('gb_gas_url', url);
-      document.getElementById('headerSyncBtn').classList.remove('hidden');
-
-      const btn = document.getElementById('btnCloudLoad');
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ 불러오는 중...'; }
-
-      try {
-        let parsed = null;
-        const urlsToTry = [
-          url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(),
-          url + (url.includes('?') ? '&' : '?') + 'action=load&_t=' + Date.now()
-        ];
-
-        for (const tryUrl of urlsToTry) {
-          try {
-            const res = await fetch(tryUrl, { method: 'GET', redirect: 'follow' });
-            if (!res.ok) continue;
-            const text = await res.text();
-            const json = JSON.parse(text);
-            const normalized = normalizeState(json);
-            if (normalized && (Object.keys(normalized.allLogs).length > 0 || normalized.profile)) {
-              parsed = normalized;
-              break;
-            }
-          } catch (e) {}
-        }
-
-        if (!parsed) {
-          throw new Error('백업 데이터를 파싱하지 못했습니다. Apps Script 배포 권한이 "모든 사용자(Anyone)"로 되어 있는지 확인해주세요.');
-        }
-
-        appState = parsed;
-        await saveState();
-        loadProfileUI();
-        renderDietTab();
-        renderInbodyTab();
-
-        const stats = getStateStats(appState);
-        alert(`✅ 클라우드 복원 완료!\n총 ${stats.activeDays}일치 기록 (${stats.totalMeals}개 식단, 인바디 ${stats.inbodyCount}건)을 불러왔습니다.`);
-        if (!silentClose) closeModal('settingsModal');
-      } catch (e) {
-        alert('❌ 불러오기 실패: ' + e.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '⬇️ 클라우드 불러오기'; }
-      }
-    }
-
-    async function syncToCloud() {
-      const inputEl = document.getElementById('settingGasUrl');
-      const url = (inputEl && inputEl.value.trim()) || getGasUrl();
-      if (!url) return alert('Apps Script URL을 입력해주세요.');
-      localStorage.setItem('gb_gas_url', url);
-      document.getElementById('headerSyncBtn').classList.remove('hidden');
-
-      // v3.2 안전장치: 빈 데이터로 기존 클라우드 백업 덮어쓰기 차단
-      const stats = getStateStats();
-      if (stats.totalMeals === 0 && stats.inbodyCount === 0) {
-        alert('🛡️ 업로드가 차단되었습니다!\n\n현재 로컬에 저장된 식단과 인바디 기록이 0건입니다. 이 상태로 업로드하면 구글 드라이브의 기존 백업이 빈 데이터로 덮어쓰여집니다.\n\n기존 기록을 가져오려면 [⬇️ 클라우드 불러오기]를 눌러주세요.');
-        return;
-      }
-
-      if (!confirm(`현재 로컬 기록(${stats.activeDays}일치, 식단 ${stats.totalMeals}개, 인바디 ${stats.inbodyCount}건)으로 구글 드라이브 백업을 업데이트할까요?`)) {
-        return;
-      }
-
-      const btn = document.getElementById('btnCloudSave');
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ 업로드 중...'; }
-
-      try {
-        appState.app = 'GreenBite';
-        appState.version = 2;
-        appState.updatedAt = Date.now();
-        const payload = JSON.stringify(appState);
-
-        try {
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: payload,
-            redirect: 'follow'
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-        } catch (corsErr) {
-          await fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: payload
-          });
-        }
-        alert('✅ 구글 드라이브(greenbite_cloud_backup.json)에 안전하게 저장했습니다!');
-      } catch (e) {
-        alert('❌ 업로드 실패: ' + e.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '⬆️ 클라우드 업로드'; }
-      }
-    }
-
-    function exportBackupJson() {
-      appState.updatedAt = Date.now();
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `greenbite_backup_${getTodayStr()}.json`;
-      a.click();
-    }
-
-    function importBackupJson(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const normalized = normalizeState(e.target.result);
-          if (!normalized) throw new Error('올바른 그린바이트 백업 파일이 아닙니다.');
-          appState = normalized;
-          await saveState();
-          loadProfileUI();
-          renderDietTab();
-          renderInbodyTab();
-          const stats = getStateStats();
-          alert(`✅ 백업 데이터가 복원되었습니다! (${stats.activeDays}일치, ${stats.totalMeals}개 식단)`);
-          closeModal('settingsModal');
-        } catch (err) {
-          alert('❌ 복원 오류: ' + err.message);
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function getCleanHtmlSource() {
-      const clone = document.documentElement.cloneNode(true);
-      clone.querySelectorAll('#mealsContainer, #photoFeedGrid, #inbodyList, #inbodyChartSvg').forEach(el => el.innerHTML = '');
-      clone.querySelectorAll('#updateBanner, #foodPhotoModal, #labelOcrModal, #addMealModal, #settingsModal, #lightboxModal').forEach(el => el.classList.add('hidden'));
-      return '<!DOCTYPE html>\n' + clone.outerHTML;
-    }
-
-    async function copyCleanSource() {
-      try {
-        await navigator.clipboard.writeText(getCleanHtmlSource());
-        alert('깨끗한 index.html 코드가 복사되었습니다.');
-      } catch (e) { alert('복사에 실패했습니다. 파일 저장을 이용해 주세요.'); }
-    }
-
-    function downloadCleanHtml() {
-      const blob = new Blob([getCleanHtmlSource()], { type: 'text/html;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'index.html';
-      a.click();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
-
-    window.addEventListener('DOMContentLoaded', initApp);
-  </script>
+        // 512x512 icon.png 다운로드
+        btnDownload.addEventListener('click', () => {
+            if (!loadedImg) return;
+            const link = document.createElement('a');
+            link.download = 'icon.png';
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        });
+    </script>
 </body>
 </html>
