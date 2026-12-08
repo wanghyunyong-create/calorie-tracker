@@ -90,7 +90,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-extrabold text-lg text-slate-800 leading-tight tracking-tight">그린바이트</h1>
-                        <span class="px-2 py-0.5 rounded-full bg-mint-100 text-mint-700 text-[11px] font-extrabold">v3.3</span>
+                        <span class="px-2 py-0.5 rounded-full bg-mint-100 text-mint-700 text-[11px] font-extrabold">v3.4</span>
                     </div>
                     <p class="text-[11px] text-slate-500 font-medium truncate">AI 식단 · 영양 · 인바디 트래커</p>
                 </div>
@@ -421,7 +421,7 @@
                             <h2 class="text-sm font-extrabold text-slate-800 truncate">AI 영양 코치 챗봇</h2>
                             <button type="button" id="chatbot-mode-badge" onclick="openSettingsModal('ai')"
                                 class="px-2 py-0.5 rounded-full bg-mint-100 hover:bg-mint-200 text-mint-800 text-[10px] font-bold transition shrink-0" title="AI 모델 및 API 키 설정">
-                                gemini-3.5-flash-lite
+                                gemini-4-hydrogen
                             </button>
                         </div>
                         <p class="text-[11px] text-slate-500 truncate">음식 칼로리 질문 · 원클릭 식단 추가</p>
@@ -1154,7 +1154,7 @@
                     </a>
                 </div>
                 <p class="text-[11px] text-slate-600 leading-relaxed">
-                    <strong>gemini-3.5-flash-lite</strong>를 우선 사용하고, 서버 혼잡(503) 시 <strong>gemini-3.8-flash</strong> 및 내장 영양 DB로 자동 전환됩니다. (키는 내 기기 브라우저에만 저장)
+                    <strong>gemini-4-hydrogen</strong>을 1순위로 사용하고, 서버 혼잡(503) 시 <strong>gemini-3.5-flash-lite</strong>·<strong>gemini-3.8-flash</strong> 및 내장 영양 DB로 자동 전환됩니다. (키는 내 기기 브라우저에만 저장)
                 </p>
                 <input type="password" id="gemini-api-key-input" placeholder="AIzaSy... 형태의 Gemini API 키 입력"
                     class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white focus:border-mint-500 outline-none text-xs font-mono">
@@ -1326,11 +1326,11 @@
 
     <script data-greenbite="true">
         /**
-         * 그린바이트 (GreenBite) v3.3
-         * - Gemini 3.5 Flash-Lite / 3.8 Flash 우선 연동 + 503/404 자동 재시도 및 동적 모델 탐색 + 내장 한국 음식 DB 폴백
+         * 그린바이트 (GreenBite) v3.4
+         * - Gemini 4 Hydrogen (gemini-4-hydrogen) 1순위 연동 + 503 자동 재시도(3.5-flash-lite 폴백) + 내장 한국 음식 DB
          * - localStorage + IndexedDB + Google Drive 클라우드 3중 영구 저장
          */
-        const APP_VERSION = '3.3';
+        const APP_VERSION = '3.4';
 
         // 1. 스토리지 키 및 기본값 상수
         const STORAGE_GOALS_KEY = 'greenbite_goals_v2';
@@ -3289,12 +3289,12 @@
                 throw new Error('NO_API_KEY');
             }
 
-            // Google AI Studio 권장 최신 모델 순서 (종료된 2.5-flash 제외, 3.5-flash-lite 최우선)
+            // Google AI Studio 최신 모델 순서 (gemini-4-hydrogen 1순위 + 혼잡 시 3.5-flash-lite / 3.8-flash 자동 전환)
             const candidateModels = [
+                'gemini-4-hydrogen',
                 'gemini-3.5-flash-lite',
                 'gemini-3.8-flash',
-                'gemini-3-flash-preview',
-                'gemini-2.5-flash-lite'
+                'gemini-3-flash-preview'
             ];
 
             const attemptRequest = async (modelName) => {
@@ -3354,7 +3354,7 @@
                     const dynamicModels = (listData.models || [])
                         .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
                         .map(m => m.name.replace(/^models\//, ''))
-                        .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !candidateModels.includes(name));
+                        .filter(name => /gemini/i.test(name) && /(flash|hydrogen)/i.test(name) && !candidateModels.includes(name));
 
                     for (const dynModel of dynamicModels.slice(0, 3)) {
                         try {
@@ -3385,7 +3385,7 @@
             }
             const chatBadge = document.getElementById('chatbot-mode-badge');
             if (chatBadge) {
-                chatBadge.textContent = hasKey ? '✨ gemini-3.5-flash-lite' : '기본 DB · AI 설정';
+                chatBadge.textContent = hasKey ? '✨ gemini-4-hydrogen' : '기본 DB · AI 설정';
             }
         }
 
@@ -3435,7 +3435,7 @@
                 localStorage.setItem(STORAGE_GEMINI_KEY, key);
                 updateAiKeyBadgeUi();
                 closeSettingsModal();
-                showToast('Gemini AI 키가 저장되었습니다! (gemini-3.5-flash-lite 연동 완료 ✨)');
+                showToast('Gemini AI 키가 저장되었습니다! (gemini-4-hydrogen 연동 완료 ✨)');
             } catch (e) {
                 showToast('브라우저 저장소에 키를 저장하지 못했습니다.');
             }
@@ -4286,7 +4286,7 @@
             if (rawBox) rawBox.classList.add('hidden');
             if (statusBox) statusBox.classList.remove('hidden');
             if (statusText) statusText.textContent = getSavedGeminiApiKey()
-                ? '✨ AI(gemini-3.5-flash-lite)가 영양성분표를 정밀 판독 중입니다...'
+                ? '✨ AI(gemini-4-hydrogen)가 영양성분표를 정밀 판독 중입니다...'
                 : '영양성분표 OCR 분석을 준비하고 있습니다...';
             if (analyzeBtn) analyzeBtn.disabled = true;
 
