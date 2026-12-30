@@ -112,7 +112,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-extrabold text-xl text-slate-900 leading-none tracking-tight">그린바이트</h1>
-                        <span class="px-2 py-0.5 rounded-full bg-white text-slate-500 text-[10px] font-bold shadow-2xs">v3.6</span>
+                        <span class="px-2 py-0.5 rounded-full bg-white text-slate-500 text-[10px] font-bold shadow-2xs">v3.7</span>
                     </div>
                     <p class="text-[11px] text-slate-400 font-semibold mt-0.5 truncate">요약 · 영양 · 체성분</p>
                 </div>
@@ -869,6 +869,31 @@
                         <span id="food-ai-scan-status-text">영양성분표를 판독하고 있습니다...</span>
                     </div>
 
+                    <div id="food-ai-scan-error-box" class="hidden bg-rose-50/85 rounded-xl p-3 border border-rose-200 space-y-2">
+                        <div class="flex items-start gap-2 text-xs text-rose-800">
+                            <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0"></i>
+                            <div class="min-w-0 flex-1">
+                                <div id="food-ai-scan-error-title" class="font-bold">AI 사진 분석에 실패했습니다.</div>
+                                <div id="food-ai-scan-error-desc" class="text-[11px] text-rose-700/90 mt-0.5 leading-relaxed"></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="analyzeFoodPhotoNutrition({ forceOcr: false })" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-rotate-right"></i> AI 다시 시도
+                            </button>
+                            <button type="button" onclick="analyzeFoodPhotoNutrition({ forceOcr: true })" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-font"></i> 영양표 OCR 시도
+                            </button>
+                            <button type="button" onclick="openSettingsModal('ai')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-key"></i> AI 키 점검
+                            </button>
+                        </div>
+                        <details id="food-ai-scan-error-detail-box" class="hidden text-[10px] text-rose-700/80">
+                            <summary class="cursor-pointer font-semibold">기술 오류 상세 보기</summary>
+                            <pre id="food-ai-scan-error-detail" class="mt-1 whitespace-pre-wrap break-all font-mono bg-white/80 p-2 rounded-lg border border-rose-100 max-h-24 overflow-y-auto"></pre>
+                        </details>
+                    </div>
+
                     <div id="food-ai-scan-result-bar" class="hidden bg-white rounded-xl p-2.5 border border-emerald-200 space-y-2">
                         <div class="flex items-center justify-between gap-2 text-[11px]">
                             <span id="food-ai-scan-basis" class="font-bold text-emerald-700 truncate">
@@ -975,8 +1000,26 @@
                 <!-- 대화 메시지 영역 -->
                 <div id="chatbot-messages" class="h-64 sm:h-72 overflow-y-auto p-3 rounded-2xl border border-mint-100 bg-slate-50/70 space-y-2.5"></div>
 
-                <!-- 입력란 (16px 고정으로 iOS Safari 자동 확대 완전 차단 + 전송 버튼 항상 고정) -->
+                <!-- 챗봇 첨부 음식 사진 미리보기 바 -->
+                <div id="chatbot-photo-preview-bar" class="hidden px-3 py-2 rounded-2xl bg-mint-50/90 border border-mint-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <img id="chatbot-photo-preview-img" src="" alt="첨부 음식 사진" class="w-10 h-10 rounded-xl object-cover border border-mint-200 shrink-0 bg-slate-900">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-emerald-800 truncate">📸 음식/영양표 사진 첨부됨</div>
+                            <div class="text-[10px] text-slate-500 truncate">질문을 입력하거나 바로 전송을 눌러 AI 분석</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="clearChatbotPendingPhoto()" class="w-7 h-7 rounded-full bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-500 border border-slate-200 flex items-center justify-center shrink-0 transition" title="첨부 사진 제거">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- 입력란 (16px 고정으로 iOS Safari 자동 확대 완전 차단 + 사진 첨부 + 전송 버튼 고정) -->
                 <form id="chatbot-form" onsubmit="handleChatbotSubmit(event)" class="flex items-center gap-2 pt-0.5">
+                    <label class="cursor-pointer w-10 h-10 rounded-2xl bg-mint-50 hover:bg-mint-100 text-mint-700 border border-mint-200 flex items-center justify-center shrink-0 transition" title="음식 사진 첨부/촬영">
+                        <i class="fa-solid fa-camera text-sm"></i>
+                        <input type="file" id="chatbot-photo-input" accept="image/*" onchange="handleChatbotPhotoFile(event)" class="hidden">
+                    </label>
                     <input type="text" id="chatbot-input" autocomplete="off" placeholder="예: 양념돼지갈비 300g"
                         style="font-size: 16px;"
                         class="min-w-0 flex-1 px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-mint-500 focus:ring-2 focus:ring-mint-200 outline-none text-base bg-white">
@@ -1160,18 +1203,22 @@
                     </a>
                 </div>
                 <p class="text-[11px] text-slate-600 leading-relaxed">
-                    <strong>gemini-4-hydrogen</strong>을 1순위로 호출하고, 혼잡(503) 시 <strong>gemini-3.8-flash</strong> · <strong>gemini-3.5-flash</strong> · <strong>gemini-3.5-flash-lite</strong> 및 내장 그램(g) 계산 DB로 자동 전환됩니다.
+                    <strong>gemini-3.5-flash-lite</strong>를 우선 호출하고, 혼잡·오류 시 <strong>gemini-3.6-flash</strong> · <strong>gemini-3.8-flash</strong> · <strong>gemini-2.5-flash-lite</strong> 및 내장 그램(g) 계산 DB로 자동 전환됩니다.
                 </p>
                 <input type="password" id="gemini-api-key-input" placeholder="AIzaSy... 형태의 Gemini API 키 입력"
                     class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white focus:border-mint-500 outline-none text-base font-mono">
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="clearSavedGeminiApiKey()" class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold transition">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="clearSavedGeminiApiKey()" class="px-2.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold transition shrink-0">
                         키 삭제
                     </button>
+                    <button type="button" id="btn-test-gemini-key" onclick="testGeminiApiConnection()" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition shrink-0 flex items-center gap-1">
+                        <i class="fa-solid fa-stethoscope"></i> 연결 테스트
+                    </button>
                     <button type="button" onclick="saveGeminiApiKeyFromModal()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">
-                        AI 키 저장하기
+                        AI 키 저장
                     </button>
                 </div>
+                <div id="gemini-test-result" class="hidden rounded-xl p-2.5 text-[11px] leading-relaxed border"></div>
             </div>
 
             <!-- 2. 현재 저장소 상태 & 구글 드라이브 클라우드 자동 저장 -->
@@ -1332,13 +1379,13 @@
 
     <script data-greenbite="true">
         /**
-         * 그린바이트 (GreenBite) v3.6
+         * 그린바이트 (GreenBite) v3.7
          * - Apple Fitness 스타일 미니멀 카드 & 활동 링 UI
-         * - 식사 -> 음식 추가 모달 내부 AI 영양 챗봇 통합 (모바일 16px 확대 방지 적용)
-         * - Gemini 4 Hydrogen -> 3.8 Flash -> 3.5 Flash -> 3.5 Flash-Lite + 그램(g) 자동 환산 내장 DB 폴백
-         * - localStorage + IndexedDB + Google Drive 클라우드 3중 영구 저장
+         * - 식사 -> 음식 추가 모달 내부 AI 영양 챗봇 통합 (모바일 16px 확대 방지 + 멀티턴 + 사진 질문)
+         * - Gemini 3.5 Flash-Lite / 3.6 Flash / 3.8 Flash 스마트 폴백 + Thinking 파트 안전 분리 + 타임아웃/JSON 복구/연결 진단
+         * - 모바일 고화소·세로 사진 메모리 안전 압축 + localStorage + IndexedDB + Google Drive 3중 영구 저장
          */
-        const APP_VERSION = '3.6';
+        const APP_VERSION = '3.7';
 
         // 1. 스토리지 키 및 기본값 상수
         const STORAGE_GOALS_KEY = 'greenbite_goals_v2';
@@ -1350,6 +1397,7 @@
         const STORAGE_UPDATED_AT_KEY = 'greenbite_updated_at_v2';
         const STORAGE_PRESETS_KEY = 'greenbite_presets_v2';
         const STORAGE_GEMINI_KEY = 'greenbite_gemini_api_key_v1';
+        const STORAGE_GEMINI_MODEL_KEY = 'greenbite_gemini_working_model_v1';
         const STORAGE_CLOUD_URL_KEY = 'greenbite_cloud_sync_url_v1';
 
         const DEFAULT_CLOUD_SYNC_URL = "";
@@ -1840,6 +1888,7 @@
         let inbodyHistory = loadStorage(STORAGE_INBODY_KEY, []);
         let foodPresets = loadStorage(STORAGE_PRESETS_KEY, DEFAULT_FOOD_PRESETS);
         let currentModalPhotoDataUrl = null;
+        let currentModalAnalysisDataUrl = null;
         let currentModalOriginalFile = null;
         let lastScannedNutritionBase = null;
         let webcamStream = null;
@@ -1874,31 +1923,94 @@
             return allLogs[dateKey];
         }
 
-        function compressImageFileToDataUrl(file, maxWidth = 600, quality = 0.72) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        let width = img.width;
-                        let height = img.height;
-                        if (width > maxWidth) {
-                            height = Math.round((height * maxWidth) / width);
-                            width = maxWidth;
+        async function compressImageFileToDataUrl(file, maxDimension = 600, quality = 0.72, maxBase64Chars = 0) {
+            const renderDrawableToJpeg = (drawable, srcWidth, srcHeight) => {
+                let width = srcWidth || maxDimension;
+                let height = srcHeight || maxDimension;
+                const longest = Math.max(width, height);
+                if (longest > maxDimension) {
+                    const scale = maxDimension / longest;
+                    width = Math.max(1, Math.round(width * scale));
+                    height = Math.max(1, Math.round(height * scale));
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('캔버스 초기화 실패');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(drawable, 0, 0, width, height);
+
+                let currentQuality = quality;
+                let dataUrl = canvas.toDataURL('image/jpeg', currentQuality);
+                if (maxBase64Chars > 0) {
+                    const fallbackQualities = [0.72, 0.62, 0.52];
+                    for (const q of fallbackQualities) {
+                        if (dataUrl.length <= maxBase64Chars) break;
+                        if (q < currentQuality) {
+                            currentQuality = q;
+                            dataUrl = canvas.toDataURL('image/jpeg', currentQuality);
                         }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = () => reject(new Error('이미지 로드 실패'));
-                    img.src = e.target.result;
+                    }
+                }
+                canvas.width = 0;
+                canvas.height = 0;
+                return dataUrl;
+            };
+
+            if (typeof createImageBitmap === 'function') {
+                let bitmap = null;
+                try {
+                    bitmap = await createImageBitmap(file);
+                    const result = renderDrawableToJpeg(bitmap, bitmap.width, bitmap.height);
+                    if (typeof bitmap.close === 'function') bitmap.close();
+                    return result;
+                } catch (bmErr) {
+                    if (bitmap && typeof bitmap.close === 'function') {
+                        try { bitmap.close(); } catch (e) {}
+                    }
+                }
+            }
+
+            const loadViaUrl = (srcUrl, revokeAfter = false) => new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const result = renderDrawableToJpeg(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+                        resolve(result);
+                    } catch (drawErr) {
+                        reject(drawErr);
+                    } finally {
+                        if (revokeAfter) {
+                            try { URL.revokeObjectURL(srcUrl); } catch (e) {}
+                        }
+                    }
                 };
+                img.onerror = () => {
+                    if (revokeAfter) {
+                        try { URL.revokeObjectURL(srcUrl); } catch (e) {}
+                    }
+                    reject(new Error('이미지 디코딩 실패'));
+                };
+                img.src = srcUrl;
+            });
+
+            if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                try {
+                    const objUrl = URL.createObjectURL(file);
+                    return await loadViaUrl(objUrl, true);
+                } catch (objErr) {}
+            }
+
+            const rawDataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
                 reader.onerror = () => reject(new Error('파일 읽기 실패'));
                 reader.readAsDataURL(file);
             });
+            return await loadViaUrl(rawDataUrl, false);
         }
 
         // 3. 하단 메인 탭 전환 (식단 기록 / 프로필·인바디)
@@ -2686,6 +2798,70 @@
             `).join('');
         }
 
+        async function callGeminiInbodyAnalysis(base64ImageData, mimeType = 'image/jpeg') {
+            const prompt = [
+                '이 사진은 인바디(InBody) 체성분 검사 결과지입니다.',
+                '사진에서 읽을 수 있는 항목만 정확한 숫자로 추출해 JSON 객체로 반환하세요.',
+                'date는 YYYY-MM-DD 형식(없으면 빈 문자열), weight(체중 kg), muscle(골격근량 kg), fatMass(체지방량 kg), bfp(체지방률 %), visceral(내장지방 레벨 정수), bmr(기초대사량 kcal 정수).',
+                '사진에 없는 항목은 null로 두세요. JSON만 반환하세요.'
+            ].join(' ');
+
+            const res = await callGeminiWithAutoFallback({
+                timeoutMs: 32000,
+                contents: [
+                    {
+                        role: 'user',
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType, data: base64ImageData } }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            date: { type: 'STRING' },
+                            weight: { type: 'NUMBER' },
+                            muscle: { type: 'NUMBER' },
+                            fatMass: { type: 'NUMBER' },
+                            bfp: { type: 'NUMBER' },
+                            visceral: { type: 'NUMBER' },
+                            bmr: { type: 'NUMBER' }
+                        }
+                    }
+                },
+                validateResponse: (rawText) => {
+                    const obj = extractJsonObjectFromText(rawText);
+                    if (!obj || typeof obj !== 'object') throw new Error('인바디 JSON 객체 아님');
+                    return obj;
+                }
+            });
+
+            const parsed = res.parsed || extractJsonObjectFromText(res.text);
+            const clean = {};
+            if (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date).trim())) {
+                clean.date = String(parsed.date).trim();
+            }
+            const setNum = (key, roundInt = false) => {
+                if (parsed[key] !== null && parsed[key] !== undefined && parsed[key] !== '') {
+                    const n = parseSafeNumber(parsed[key], NaN);
+                    if (Number.isFinite(n) && n > 0) {
+                        clean[key] = roundInt ? Math.round(n) : Math.round(n * 10) / 10;
+                    }
+                }
+            };
+            setNum('weight');
+            setNum('muscle');
+            setNum('fatMass');
+            setNum('bfp');
+            setNum('visceral', true);
+            setNum('bmr', true);
+            clean._usedModel = res.model;
+            return clean;
+        }
+
         async function handleInbodyImageUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -2696,40 +2872,63 @@
             const progressBar = document.getElementById('ocr-progress-bar');
 
             progressBox.classList.remove('hidden');
-            progressBar.style.width = '10%';
-            percentText.textContent = '10%';
-            statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-mint-500 mr-1.5"></i>OCR 엔진 준비 및 이미지 분석 중...';
+            progressBar.style.width = '15%';
+            percentText.textContent = '15%';
+            statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-mint-500 mr-1.5"></i>이미지 최적화 중...';
 
             try {
-                if (typeof Tesseract === 'undefined') {
-                    throw new Error('OCR 라이브러리를 불러오지 못했습니다.');
+                const optimizedDataUrl = await compressImageFileToDataUrl(file, 1280, 0.82, 950000);
+                let parsed = null;
+                let usedAiModel = '';
+
+                if (getSavedGeminiApiKey()) {
+                    try {
+                        progressBar.style.width = '45%';
+                        percentText.textContent = '45%';
+                        statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-mint-500 mr-1.5"></i>✨ Gemini AI가 인바디 결과지를 정밀 판독 중...';
+                        const base64 = optimizedDataUrl.split(',')[1];
+                        parsed = await callGeminiInbodyAnalysis(base64, 'image/jpeg');
+                        usedAiModel = parsed._usedModel || 'Gemini';
+                        progressBar.style.width = '100%';
+                        percentText.textContent = '100%';
+                    } catch (aiErr) {
+                        console.warn('인바디 AI 판독 폴백 -> OCR:', aiErr?.message);
+                        parsed = null;
+                    }
                 }
 
-                const worker = await Tesseract.createWorker('kor+eng', 1, {
-                    logger: m => {
-                        if (m.status === 'recognizing text') {
-                            const pct = Math.round(m.progress * 100);
-                            progressBar.style.width = `${pct}%`;
-                            percentText.textContent = `${pct}%`;
-                        }
+                if (!parsed) {
+                    if (typeof Tesseract === 'undefined') {
+                        throw new Error('OCR 라이브러리를 불러오지 못했습니다.');
                     }
-                });
+                    statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-mint-500 mr-1.5"></i>내장 OCR로 인바디 결과지 판독 중...';
+                    const worker = await Tesseract.createWorker('kor+eng', 1, {
+                        logger: m => {
+                            if (m.status === 'recognizing text') {
+                                const pct = Math.round(m.progress * 100);
+                                progressBar.style.width = `${pct}%`;
+                                percentText.textContent = `${pct}%`;
+                            }
+                        }
+                    });
 
-                const { data: { text } } = await worker.recognize(file);
-                await worker.terminate();
+                    const { data: { text } } = await worker.recognize(optimizedDataUrl);
+                    await worker.terminate();
+                    parsed = extractInbodyValuesFromText(text);
+                }
 
-                const parsed = extractInbodyValuesFromText(text);
                 const count = applyParsedInbodyToForm(parsed);
 
                 if (count > 0) {
-                    statusText.innerHTML = `<i class="fa-solid fa-circle-check text-mint-600 mr-1.5"></i>인바디 항목 ${count}개를 자동 추출했습니다! 아래 수치를 확인 후 저장하세요.`;
+                    const via = usedAiModel ? `✨ AI(${escapeHtml(usedAiModel)})로 ` : 'OCR로 ';
+                    statusText.innerHTML = `<i class="fa-solid fa-circle-check text-mint-600 mr-1.5"></i>${via}인바디 항목 ${count}개를 자동 추출했습니다! 아래 수치를 확인 후 저장하세요.`;
                     showToast(`인바디 수치 ${count}개 추출 완료!`);
                 } else {
                     statusText.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1.5"></i>수치를 자동으로 찾지 못했습니다. 아래 입력란에 직접 입력해주세요.`;
                     showToast('이미지 해상도가 낮아 수동 보정이 필요합니다.');
                 }
             } catch (err) {
-                statusText.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500 mr-1.5"></i>OCR 분석 중 오류가 발생했습니다. 아래 입력란에 수치를 직접 입력해주세요.`;
+                statusText.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500 mr-1.5"></i>이미지 분석 중 오류가 발생했습니다. 아래 입력란에 수치를 직접 입력해주세요.`;
             } finally {
                 event.target.value = '';
             }
@@ -3277,6 +3476,19 @@
         // =========================================================================
         // 7.6 Gemini API 통합 호출 엔진 (4-hydrogen -> 3.8-flash -> 3.5-flash -> 3.5-flash-lite)
         // =========================================================================
+        // =========================================================================
+        // 7.6 Gemini API 통합 호출 엔진 (Thinking 파트 안전 분리 + 타임아웃 + 스마트 폴백 + 오류 진단)
+        // =========================================================================
+        const GEMINI_DEFAULT_CANDIDATES = [
+            'gemini-3.5-flash-lite',
+            'gemini-3.6-flash',
+            'gemini-3.8-flash',
+            'gemini-2.5-flash-lite',
+            'gemini-3-flash-preview'
+        ];
+        const geminiUnavailableModelsInSession = new Set();
+        let geminiDynamicModelsCache = { keyPrefix: '', fetchedAt: 0, models: [] };
+
         function getSavedGeminiApiKey() {
             try {
                 return (localStorage.getItem(STORAGE_GEMINI_KEY) || '').trim();
@@ -3285,110 +3497,459 @@
             }
         }
 
-        async function callGeminiWithAutoFallback({ contents, systemInstruction = null, generationConfig = null }) {
-            const apiKey = getSavedGeminiApiKey();
-            if (!apiKey) {
-                throw new Error('NO_API_KEY');
+        function getPreferredGeminiModel() {
+            try {
+                return (localStorage.getItem(STORAGE_GEMINI_MODEL_KEY) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function setPreferredGeminiModel(modelName) {
+            try {
+                if (modelName) {
+                    localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, String(modelName).replace(/^models\//, ''));
+                } else {
+                    localStorage.removeItem(STORAGE_GEMINI_MODEL_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function parseSafeNumber(val, fallback = 0) {
+            if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+            if (val === null || val === undefined) return fallback;
+            const cleaned = String(val).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+            if (!cleaned) return fallback;
+            const num = parseFloat(cleaned[0]);
+            return Number.isFinite(num) ? num : fallback;
+        }
+
+        function extractJsonObjectFromText(rawText) {
+            const source = String(rawText || '').trim();
+            if (!source) throw new Error('EMPTY_JSON_TEXT');
+
+            const withoutFences = source
+                .replace(/^```(?:json)?\s*/i, '')
+                .replace(/\s*```$/i, '')
+                .trim();
+
+            try {
+                return JSON.parse(withoutFences);
+            } catch (directErr) {}
+
+            const startIdx = withoutFences.indexOf('{');
+            if (startIdx >= 0) {
+                let depth = 0;
+                let inString = false;
+                let escaped = false;
+                for (let i = startIdx; i < withoutFences.length; i++) {
+                    const ch = withoutFences[i];
+                    if (inString) {
+                        if (escaped) {
+                            escaped = false;
+                        } else if (ch === '\\') {
+                            escaped = true;
+                        } else if (ch === '"') {
+                            inString = false;
+                        }
+                        continue;
+                    }
+                    if (ch === '"') {
+                        inString = true;
+                    } else if (ch === '{') {
+                        depth++;
+                    } else if (ch === '}') {
+                        depth--;
+                        if (depth === 0) {
+                            const candidate = withoutFences.slice(startIdx, i + 1);
+                            try {
+                                return JSON.parse(candidate);
+                            } catch (sliceErr) {
+                                break;
+                            }
+                        }
+                    }
+                }
             }
 
-            // 1순위: gemini-4-hydrogen -> 혼잡(503)/미지원 시 3.8-flash -> 3.5-flash -> 3.5-flash-lite 순차 폴백
-            const candidateModels = [
-                'gemini-4-hydrogen',
-                'gemini-3.8-flash',
-                'gemini-3.5-flash',
-                'gemini-3.5-flash-lite',
-                'gemini-3-flash-preview'
-            ];
+            throw new Error('JSON_PARSE_FAILED');
+        }
 
-            const attemptSingleCall = async (modelName, customGenConfig) => {
-                const cleanModel = modelName.replace(/^models\//, '');
+        function extractGeminiResponseText(data, modelName = '') {
+            const blockReason = data?.promptFeedback?.blockReason;
+            if (blockReason && blockReason !== 'BLOCK_REASON_UNSPECIFIED') {
+                const err = new Error(`[${modelName}] 안전 필터 차단 (${blockReason})`);
+                err.code = 'SAFETY';
+                throw err;
+            }
+
+            const candidate = data?.candidates?.[0];
+            if (!candidate) {
+                const err = new Error(`[${modelName}] 빈 응답 (candidate 없음)`);
+                err.code = 'EMPTY_RESPONSE';
+                throw err;
+            }
+
+            const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+            const nonThoughtText = parts
+                .filter(p => p && !p.thought && typeof p.text === 'string' && p.text.length > 0)
+                .map(p => p.text)
+                .join('')
+                .trim();
+
+            if (nonThoughtText) {
+                return nonThoughtText;
+            }
+
+            const finishReason = candidate.finishReason || '';
+            if (['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'].includes(finishReason)) {
+                const err = new Error(`[${modelName}] 응답 차단 (${finishReason})`);
+                err.code = 'SAFETY';
+                throw err;
+            }
+
+            const fallbackText = parts
+                .filter(p => p && typeof p.text === 'string' && p.text.length > 0)
+                .map(p => p.text)
+                .join('')
+                .trim();
+            if (fallbackText) return fallbackText;
+
+            const err = new Error(`[${modelName}] 빈 응답${finishReason ? ' (' + finishReason + ')' : ''}`);
+            err.code = 'EMPTY_RESPONSE';
+            throw err;
+        }
+
+        function isTextMultimodalFlashModel(name) {
+            const lower = String(name || '').toLowerCase();
+            if (!lower.includes('gemini') || !lower.includes('flash')) return false;
+            if (/(tts|audio|image|live|embedding|aqa|robotics|computer-use|vision|bison|gecko|learnlm|veo|imagen|gemma)/i.test(lower)) {
+                return false;
+            }
+            return true;
+        }
+
+        function scoreGeminiModelPriority(name) {
+            const lower = String(name || '').toLowerCase();
+            let score = 0;
+            const verMatch = lower.match(/gemini-(\d+)(?:\.(\d+))?/);
+            if (verMatch) {
+                score += parseInt(verMatch[1], 10) * 100 + parseInt(verMatch[2] || '0', 10) * 10;
+            }
+            if (lower.includes('flash-lite')) score += 5;
+            if (lower.includes('preview') || lower.includes('exp')) score -= 3;
+            return score;
+        }
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 22000) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+            try {
+                return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    const tErr = new Error(`응답 시간 초과 (${Math.round(timeoutMs / 1000)}초)`);
+                    tErr.code = 'TIMEOUT';
+                    throw tErr;
+                }
+                const nErr = new Error(`네트워크 오류: ${err?.message || '연결 실패'}`);
+                nErr.code = 'NETWORK';
+                throw nErr;
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        }
+
+        function classifyGeminiError(err) {
+            const raw = String(err?.message || '');
+            const details = Array.isArray(err?.details) && err.details.length > 0 ? err.details.join('\n') : raw;
+            const code = err?.code || '';
+
+            if (raw === 'NO_API_KEY' || code === 'NO_API_KEY') {
+                return {
+                    code: 'NO_API_KEY',
+                    shortLabel: 'API 키 미등록',
+                    userMessage: '상단 ⚙️ [설정]에서 무료 Gemini API 키를 등록하면 모든 음식과 사진을 정밀 분석할 수 있어요.',
+                    retryable: false,
+                    detail: ''
+                };
+            }
+            if (code === 'AUTH_ERROR' || /API[_\s]?KEY[_\s]?INVALID|API key not valid|HTTP 401|HTTP 403|PERMISSION_DENIED/i.test(details)) {
+                return {
+                    code: 'AUTH_ERROR',
+                    shortLabel: 'API 키 인증 오류',
+                    userMessage: '저장된 Gemini API 키가 올바르지 않거나 권한이 만료되었습니다. ⚙️ [설정] → [연결 테스트]로 키를 확인해주세요.',
+                    retryable: false,
+                    detail: details
+                };
+            }
+            if (code === 'RATE_LIMIT' || /HTTP 429|RESOURCE_EXHAUSTED|quota|rate limit/i.test(details)) {
+                return {
+                    code: 'RATE_LIMIT',
+                    shortLabel: '요청 한도 초과 (429)',
+                    userMessage: '무료 API 분당/일일 요청 한도에 도달했습니다. 20~60초 뒤에 [다시 시도]를 눌러주세요.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            if (code === 'TIMEOUT' || /시간 초과|AbortError|timeout/i.test(details)) {
+                return {
+                    code: 'TIMEOUT',
+                    shortLabel: '응답 시간 초과',
+                    userMessage: '모바일 네트워크가 느리거나 AI 응답이 지연되었습니다. 네트워크 확인 후 [다시 시도]를 눌러주세요.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            if (code === 'NETWORK' || /Failed to fetch|Load failed|NetworkError|네트워크 오류/i.test(details)) {
+                return {
+                    code: 'NETWORK',
+                    shortLabel: '네트워크 연결 오류',
+                    userMessage: '인터넷 연결이 불안정하거나 일시적으로 끊어졌습니다. Wi-Fi/데이터 확인 후 다시 시도해주세요.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            if (code === 'SAFETY' || /안전 필터|SAFETY|PROHIBITED_CONTENT/i.test(details)) {
+                return {
+                    code: 'SAFETY',
+                    shortLabel: '안전 필터 차단',
+                    userMessage: 'AI가 사진이나 문구를 안전 정책으로 처리하지 못했습니다. 음식만 선명하게 다시 찍거나 문구를 바꿔보세요.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            if (code === 'OVERLOADED' || /HTTP 503|HTTP 500|HTTP 502|HTTP 504|overloaded|UNAVAILABLE/i.test(details)) {
+                return {
+                    code: 'OVERLOADED',
+                    shortLabel: 'AI 서버 일시 혼잡 (503)',
+                    userMessage: '구글 AI 서버가 일시적으로 혼잡합니다. 잠시 후 [다시 시도]를 눌러주세요.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            if (code === 'PARSE_ERROR' || /JSON_PARSE_FAILED|잘못된 AI 응답/i.test(details)) {
+                return {
+                    code: 'PARSE_ERROR',
+                    shortLabel: 'AI 응답 형식 오류',
+                    userMessage: 'AI가 예상과 다른 형식으로 답변했습니다. [다시 시도]를 누르면 대부분 바로 정상 처리됩니다.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            if (/HTTP 404|NOT_FOUND/i.test(details)) {
+                return {
+                    code: 'MODEL_UNAVAILABLE',
+                    shortLabel: '모델 접근 불가 (404)',
+                    userMessage: '현재 API 키에서 기본 모델을 찾지 못했습니다. ⚙️ [설정] → [연결 테스트]로 사용 가능한 모델을 자동 갱신해보세요.',
+                    retryable: true,
+                    detail: details
+                };
+            }
+            return {
+                code: 'UNKNOWN',
+                shortLabel: 'AI 호출 오류',
+                userMessage: 'AI 응답 처리 중 일시적인 오류가 발생했습니다. 잠시 후 [다시 시도]를 눌러주세요.',
+                retryable: true,
+                detail: details
+            };
+        }
+
+        async function fetchAvailableFlashModels(apiKey, forceRefresh = false) {
+            const keyPrefix = apiKey.slice(0, 12);
+            const now = Date.now();
+            if (!forceRefresh && geminiDynamicModelsCache.keyPrefix === keyPrefix && (now - geminiDynamicModelsCache.fetchedAt) < 10 * 60 * 1000) {
+                return geminiDynamicModelsCache.models;
+            }
+            const listRes = await fetchWithTimeout(
+                `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+                { method: 'GET' },
+                12000
+            );
+            if (!listRes.ok) {
+                let errDetail = '';
+                try {
+                    const j = await listRes.json();
+                    errDetail = j?.error?.message || '';
+                } catch (e) {}
+                const err = new Error(`모델 목록 조회 실패 (HTTP ${listRes.status}${errDetail ? ': ' + errDetail : ''})`);
+                if (listRes.status === 401 || listRes.status === 403 || /API key not valid|API_KEY_INVALID/i.test(errDetail)) {
+                    err.code = 'AUTH_ERROR';
+                }
+                throw err;
+            }
+            const listData = await listRes.json();
+            const models = (listData.models || [])
+                .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                .map(m => String(m.name || '').replace(/^models\//, ''))
+                .filter(isTextMultimodalFlashModel)
+                .sort((a, b) => scoreGeminiModelPriority(b) - scoreGeminiModelPriority(a));
+
+            geminiDynamicModelsCache = { keyPrefix, fetchedAt: now, models };
+            return models;
+        }
+
+        async function callGeminiWithAutoFallback({
+            contents,
+            systemInstruction = null,
+            generationConfig = null,
+            timeoutMs = 22000,
+            validateResponse = null,
+            apiKeyOverride = null
+        }) {
+            const apiKey = (apiKeyOverride !== null ? String(apiKeyOverride).trim() : getSavedGeminiApiKey());
+            if (!apiKey) {
+                const noKeyErr = new Error('NO_API_KEY');
+                noKeyErr.code = 'NO_API_KEY';
+                throw noKeyErr;
+            }
+
+            const preferred = getPreferredGeminiModel();
+            const baseCandidates = [];
+            if (preferred && isTextMultimodalFlashModel(preferred) && !geminiUnavailableModelsInSession.has(preferred)) {
+                baseCandidates.push(preferred);
+            }
+            for (const m of GEMINI_DEFAULT_CANDIDATES) {
+                if (!baseCandidates.includes(m) && !geminiUnavailableModelsInSession.has(m)) {
+                    baseCandidates.push(m);
+                }
+            }
+            if (baseCandidates.length === 0) {
+                baseCandidates.push(...GEMINI_DEFAULT_CANDIDATES);
+            }
+
+            const attemptRequest = async (modelName, useGenerationConfig = true) => {
+                const cleanModel = String(modelName).replace(/^models\//, '');
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
                 const payload = { contents };
                 if (systemInstruction) payload.systemInstruction = systemInstruction;
-                if (customGenConfig) payload.generationConfig = customGenConfig;
+                if (useGenerationConfig && generationConfig) payload.generationConfig = generationConfig;
 
-                const res = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+                const maxAttempts = 2;
+                for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                    const res = await fetchWithTimeout(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }, timeoutMs);
 
-                if (res.ok) {
-                    const data = await res.json();
-                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (text) return { text, model: cleanModel };
-                    throw new Error(`[${cleanModel}] 빈 응답`);
-                }
-
-                let errDetail = '';
-                try {
-                    const errJson = await res.json();
-                    errDetail = errJson?.error?.message || '';
-                } catch (e) {}
-
-                const err = new Error(`[${cleanModel}] HTTP ${res.status}${errDetail ? ': ' + errDetail : ''}`);
-                err.status = res.status;
-                throw err;
-            };
-
-            const attemptModelWithFallback = async (modelName) => {
-                // 503/429일 때 짧게 1회 재시도 후 바로 다음 모델(3.8-flash 등)로 신속 전환
-                for (let retry = 0; retry <= 1; retry++) {
-                    try {
-                        return await attemptSingleCall(modelName, generationConfig);
-                    } catch (err) {
-                        // 일부 모델이 responseSchema를 지원하지 않아 HTTP 400을 줄 경우 스키마 제거 후 즉시 재시도
-                        if (err.status === 400 && generationConfig && generationConfig.responseSchema) {
-                            const fallbackCfg = { ...generationConfig };
-                            delete fallbackCfg.responseSchema;
-                            return await attemptSingleCall(modelName, fallbackCfg);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const text = extractGeminiResponseText(data, cleanModel);
+                        if (typeof validateResponse === 'function') {
+                            try {
+                                const parsed = validateResponse(text);
+                                setPreferredGeminiModel(cleanModel);
+                                updateAiKeyBadgeUi();
+                                return { text, parsed, model: cleanModel };
+                            } catch (valErr) {
+                                const pErr = new Error(`[${cleanModel}] 응답 파싱 실패: ${valErr.message}`);
+                                pErr.code = 'PARSE_ERROR';
+                                throw pErr;
+                            }
                         }
-                        if ((err.status === 503 || err.status === 429) && retry === 0) {
-                            await new Promise(r => setTimeout(r, 650));
-                            continue;
-                        }
-                        throw err;
+                        setPreferredGeminiModel(cleanModel);
+                        updateAiKeyBadgeUi();
+                        return { text, model: cleanModel };
                     }
+
+                    let errDetail = '';
+                    let errStatusText = '';
+                    try {
+                        const errJson = await res.json();
+                        errDetail = errJson?.error?.message || '';
+                        errStatusText = errJson?.error?.status || '';
+                    } catch (e) {}
+
+                    if (res.status === 401 || res.status === 403 || /API key not valid|API_KEY_INVALID|PERMISSION_DENIED/i.test(errDetail + ' ' + errStatusText)) {
+                        const authErr = new Error(`[${cleanModel}] HTTP ${res.status}${errDetail ? ': ' + errDetail : ''}`);
+                        authErr.status = res.status;
+                        authErr.code = 'AUTH_ERROR';
+                        authErr.fatal = true;
+                        throw authErr;
+                    }
+
+                    if (res.status === 404) {
+                        geminiUnavailableModelsInSession.add(cleanModel);
+                        if (getPreferredGeminiModel() === cleanModel) {
+                            setPreferredGeminiModel('');
+                        }
+                        const notFoundErr = new Error(`[${cleanModel}] HTTP 404${errDetail ? ': ' + errDetail : ''}`);
+                        notFoundErr.status = 404;
+                        notFoundErr.code = 'MODEL_UNAVAILABLE';
+                        throw notFoundErr;
+                    }
+
+                    if (res.status === 400 && useGenerationConfig && generationConfig && /schema|json|generationConfig|responseMimeType|thinking/i.test(errDetail)) {
+                        return await attemptRequest(cleanModel, false);
+                    }
+
+                    if ([500, 502, 503, 504].includes(res.status) && attempt < maxAttempts - 1) {
+                        await new Promise(r => setTimeout(r, 750));
+                        continue;
+                    }
+
+                    const err = new Error(`[${cleanModel}] HTTP ${res.status}${errDetail ? ': ' + errDetail : ''}`);
+                    err.status = res.status;
+                    if (res.status === 429) err.code = 'RATE_LIMIT';
+                    else if ([500, 502, 503, 504].includes(res.status)) err.code = 'OVERLOADED';
+                    throw err;
                 }
             };
 
             const errors = [];
-            for (const model of candidateModels) {
+            let lastErrCode = '';
+
+            for (const model of baseCandidates) {
                 try {
-                    return await attemptModelWithFallback(model);
+                    return await attemptRequest(model, true);
                 } catch (err) {
                     errors.push(err.message);
+                    lastErrCode = err.code || lastErrCode;
+                    if (err.fatal || err.code === 'AUTH_ERROR') {
+                        err.details = errors;
+                        throw err;
+                    }
+                    if (err.code === 'NETWORK' && typeof navigator !== 'undefined' && navigator.onLine === false) {
+                        err.details = errors;
+                        throw err;
+                    }
                 }
             }
 
-            // 후보 모델이 모두 실패한 경우 API 키에 활성화된 Flash 모델 목록을 동적 조회해 추가 시도
             try {
-                const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-                if (listRes.ok) {
-                    const listData = await listRes.json();
-                    const dynamicModels = (listData.models || [])
-                        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-                        .map(m => m.name.replace(/^models\//, ''))
-                        .filter(name => /gemini/i.test(name) && /(flash|hydrogen)/i.test(name) && !candidateModels.includes(name));
+                const dynamicModels = await fetchAvailableFlashModels(apiKey, false);
+                const extraModels = dynamicModels.filter(name => !baseCandidates.includes(name) && !geminiUnavailableModelsInSession.has(name));
 
-                    for (const dynModel of dynamicModels.slice(0, 3)) {
-                        try {
-                            return await attemptModelWithFallback(dynModel);
-                        } catch (err) {
-                            errors.push(err.message);
+                for (const dynModel of extraModels.slice(0, 3)) {
+                    try {
+                        return await attemptRequest(dynModel, true);
+                    } catch (err) {
+                        errors.push(err.message);
+                        lastErrCode = err.code || lastErrCode;
+                        if (err.fatal || err.code === 'AUTH_ERROR') {
+                            err.details = errors;
+                            throw err;
                         }
                     }
                 }
-            } catch (listErr) {}
+            } catch (listErr) {
+                if (listErr.code === 'AUTH_ERROR') {
+                    listErr.details = [...errors, listErr.message];
+                    throw listErr;
+                }
+            }
 
-            const combinedErr = new Error(errors.join('\n'));
+            const combinedErr = new Error(errors.join('\n') || 'AI 호출 실패');
             combinedErr.details = errors;
+            combinedErr.code = lastErrCode || 'UNKNOWN';
             throw combinedErr;
         }
 
         function updateAiKeyBadgeUi() {
             const btn = document.getElementById('btn-ai-key-status');
             const hasKey = Boolean(getSavedGeminiApiKey());
+            const activeModel = getPreferredGeminiModel() || GEMINI_DEFAULT_CANDIDATES[0];
             if (btn) {
                 if (hasKey) {
                     btn.className = 'px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[10px] font-bold flex items-center gap-1 transition';
@@ -3400,13 +3961,79 @@
             }
             const chatBadge = document.getElementById('chatbot-mode-badge');
             if (chatBadge) {
-                chatBadge.textContent = hasKey ? '✨ 4-hydrogen · 3.8-flash 자동' : '기본 영양DB · AI 키 설정';
+                chatBadge.textContent = hasKey ? `✨ ${activeModel} · 자동 전환` : '기본 영양DB · AI 키 설정';
+            }
+        }
+
+        async function testGeminiApiConnection() {
+            const input = document.getElementById('gemini-api-key-input');
+            const btn = document.getElementById('btn-test-gemini-key');
+            const box = document.getElementById('gemini-test-result');
+            const key = (input ? input.value : '').trim() || getSavedGeminiApiKey();
+
+            if (!key) {
+                if (box) {
+                    box.className = 'rounded-xl p-2.5 text-[11px] leading-relaxed border bg-amber-50 border-amber-200 text-amber-800';
+                    box.textContent = '먼저 Gemini API 키(AIzaSy...)를 입력해주세요.';
+                    box.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 테스트 중';
+            }
+            if (box) {
+                box.className = 'rounded-xl p-2.5 text-[11px] leading-relaxed border bg-white border-emerald-200 text-slate-600';
+                box.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600 mr-1"></i>API 키와 사용 가능한 최신 Flash 모델을 점검하고 있습니다...';
+                box.classList.remove('hidden');
+            }
+
+            const startedAt = Date.now();
+            try {
+                geminiUnavailableModelsInSession.clear();
+                const available = await fetchAvailableFlashModels(key, true);
+                const ping = await callGeminiWithAutoFallback({
+                    apiKeyOverride: key,
+                    timeoutMs: 15000,
+                    contents: [{ role: 'user', parts: [{ text: '숫자 1만 답하세요.' }] }]
+                });
+                const elapsedMs = Date.now() - startedAt;
+                const modelListPreview = available.slice(0, 4).join(', ') || ping.model;
+
+                if (box) {
+                    box.className = 'rounded-xl p-2.5 text-[11px] leading-relaxed border bg-emerald-50 border-emerald-300 text-emerald-900';
+                    box.innerHTML = `
+                        <div class="font-extrabold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>연결 정상! (${escapeHtml(ping.model)}, ${(elapsedMs / 1000).toFixed(1)}초)</div>
+                        <div class="text-[10px] text-emerald-800/90 mt-1">사용 가능 Flash 모델: ${escapeHtml(modelListPreview)}</div>
+                    `;
+                }
+                showToast(`AI 연결 확인 완료! (${ping.model})`);
+            } catch (err) {
+                const info = classifyGeminiError(err);
+                if (box) {
+                    box.className = 'rounded-xl p-2.5 text-[11px] leading-relaxed border bg-rose-50 border-rose-200 text-rose-800';
+                    box.innerHTML = `
+                        <div class="font-extrabold"><i class="fa-solid fa-circle-exclamation text-rose-500 mr-1"></i>${escapeHtml(info.shortLabel)}</div>
+                        <div class="mt-0.5">${escapeHtml(info.userMessage)}</div>
+                        ${info.detail ? `<pre class="mt-1.5 text-[10px] font-mono whitespace-pre-wrap break-all bg-white/80 p-1.5 rounded-lg border border-rose-100 max-h-20 overflow-y-auto">${escapeHtml(info.detail)}</pre>` : ''}
+                    `;
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-stethoscope"></i> 연결 테스트';
+                }
             }
         }
 
         function openSettingsModal(focusSection = 'ai') {
             const keyInput = document.getElementById('gemini-api-key-input');
             if (keyInput) keyInput.value = getSavedGeminiApiKey();
+
+            const testBox = document.getElementById('gemini-test-result');
+            if (testBox) testBox.classList.add('hidden');
 
             const cloudInput = document.getElementById('cloud-sync-url-input');
             if (cloudInput) cloudInput.value = getCloudSyncUrl();
@@ -3448,9 +4075,11 @@
             }
             try {
                 localStorage.setItem(STORAGE_GEMINI_KEY, key);
+                geminiUnavailableModelsInSession.clear();
+                geminiDynamicModelsCache = { keyPrefix: '', fetchedAt: 0, models: [] };
                 updateAiKeyBadgeUi();
                 closeSettingsModal();
-                showToast('Gemini AI 키가 저장되었습니다! (4-hydrogen + 3.8-flash 자동 폴백 연동 ✨)');
+                showToast('Gemini AI 키가 저장되었습니다! ✨');
             } catch (e) {
                 showToast('브라우저 저장소에 키를 저장하지 못했습니다.');
             }
@@ -3459,8 +4088,12 @@
         function clearSavedGeminiApiKey() {
             try {
                 localStorage.removeItem(STORAGE_GEMINI_KEY);
+                setPreferredGeminiModel('');
+                geminiUnavailableModelsInSession.clear();
                 const input = document.getElementById('gemini-api-key-input');
                 if (input) input.value = '';
+                const testBox = document.getElementById('gemini-test-result');
+                if (testBox) testBox.classList.add('hidden');
                 updateAiKeyBadgeUi();
                 showToast('저장된 AI 키가 삭제되어 기본 내장 DB/OCR 모드로 전환되었습니다.');
             } catch (e) {}
@@ -4037,7 +4670,9 @@
             const resultBar = document.getElementById('food-ai-scan-result-bar');
             const analyzeBtn = document.getElementById('btn-analyze-food-photo');
             const rawBox = document.getElementById('food-ocr-raw-box');
+            const errorBox = document.getElementById('food-ai-scan-error-box');
             if (statusBox) statusBox.classList.add('hidden');
+            if (errorBox) errorBox.classList.add('hidden');
             if (resultBar) resultBar.classList.add('hidden');
             if (rawBox) rawBox.classList.add('hidden');
             if (analyzeBtn) analyzeBtn.disabled = false;
@@ -4045,6 +4680,7 @@
 
         function clearFoodModalPhoto() {
             setFoodModalPreviewPhoto(null);
+            currentModalAnalysisDataUrl = null;
             currentModalOriginalFile = null;
             resetNutritionScanUi();
             const camInput = document.getElementById('food-camera-input');
@@ -4055,17 +4691,27 @@
             if (scanInput) scanInput.value = '';
         }
 
+        async function prepareDualImagePairFromFile(file) {
+            const analysisDataUrl = await compressImageFileToDataUrl(file, 1080, 0.80, 750000);
+            const thumbDataUrl = await compressImageFileToDataUrl(file, 600, 0.72, 220000);
+            return { thumbDataUrl, analysisDataUrl };
+        }
+
         async function handleFoodPhotoFile(event) {
             const file = event.target.files[0];
             if (!file) return;
             try {
                 currentModalOriginalFile = file;
                 resetNutritionScanUi();
-                const compressedDataUrl = await compressImageFileToDataUrl(file, 600, 0.72);
-                setFoodModalPreviewPhoto(compressedDataUrl);
-                showToast('음식 사진이 첨부되었습니다 📸 (영양성분표라면 자동 인식 버튼을 눌러보세요!)');
+                const { thumbDataUrl, analysisDataUrl } = await prepareDualImagePairFromFile(file);
+                currentModalAnalysisDataUrl = analysisDataUrl;
+                setFoodModalPreviewPhoto(thumbDataUrl);
+                showToast('음식 사진이 첨부되었습니다 📸 (AI 자동 인식 버튼을 눌러보세요!)');
             } catch (err) {
-                showToast('사진을 처리하는 중 오류가 발생했습니다.');
+                console.error('사진 처리 오류:', err);
+                showToast('사진을 처리하는 중 오류가 발생했습니다. 다른 사진으로 시도해보세요.');
+            } finally {
+                event.target.value = '';
             }
         }
 
@@ -4075,47 +4721,58 @@
             try {
                 currentModalOriginalFile = file;
                 resetNutritionScanUi();
-                const compressedDataUrl = await compressImageFileToDataUrl(file, 600, 0.72);
-                setFoodModalPreviewPhoto(compressedDataUrl);
+                const { thumbDataUrl, analysisDataUrl } = await prepareDualImagePairFromFile(file);
+                currentModalAnalysisDataUrl = analysisDataUrl;
+                setFoodModalPreviewPhoto(thumbDataUrl);
                 await analyzeFoodPhotoNutrition();
             } catch (err) {
+                console.error('영양성분표 사진 로드 오류:', err);
                 showToast('영양성분표 사진을 불러오지 못했습니다.');
             } finally {
                 event.target.value = '';
             }
         }
 
+        function parseDataUrlParts(dataUrl) {
+            if (!dataUrl || typeof dataUrl !== 'string') return null;
+            const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            if (!match) return null;
+            return {
+                dataUrl,
+                mimeType: match[1],
+                base64: match[2]
+            };
+        }
+
         async function prepareAnalysisImagePayload() {
+            const cached = parseDataUrlParts(currentModalAnalysisDataUrl);
+            if (cached) return cached;
+
             if (currentModalOriginalFile) {
-                const hiResDataUrl = await compressImageFileToDataUrl(currentModalOriginalFile, 1280, 0.85);
-                return {
-                    dataUrl: hiResDataUrl,
-                    mimeType: 'image/jpeg',
-                    base64: hiResDataUrl.split(',')[1]
-                };
-            }
-            if (currentModalPhotoDataUrl) {
-                const match = currentModalPhotoDataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
-                if (match) {
-                    return {
-                        dataUrl: currentModalPhotoDataUrl,
-                        mimeType: match[1],
-                        base64: match[2]
-                    };
+                try {
+                    const hiResDataUrl = await compressImageFileToDataUrl(currentModalOriginalFile, 1080, 0.80, 750000);
+                    currentModalAnalysisDataUrl = hiResDataUrl;
+                    const parsed = parseDataUrlParts(hiResDataUrl);
+                    if (parsed) return parsed;
+                } catch (fileErr) {
+                    console.warn('원본 파일 재압축 폴백:', fileErr?.message);
                 }
             }
-            return null;
+
+            return parseDataUrlParts(currentModalPhotoDataUrl);
         }
 
         async function callGeminiNutritionAnalysis(base64ImageData, mimeType = 'image/jpeg') {
             const prompt = [
                 '이 사진이 식품의 영양성분표(Nutrition Facts)라면 표에 적힌 정확한 수치를 그대로 추출하세요.',
-                '만약 포장지 앞면이나 일반 음식 사진이라면 제품명 또는 음식명과 1인분 기준 추정 영양성분을 알려주세요.',
-                '총 내용량 기준과 100g당 기준이 모두 있다면 실제 1회 섭취 총 내용량 기준 수치를 우선 사용하고 servingInfo에 기준(예: "총 내용량 120g 기준", "100g당 기준")을 적어주세요.',
-                'productName은 한국어로 간결하게 작성하고, 숫자는 단위 없이 숫자만 반환하세요.'
+                '만약 포장지 앞면이나 일반 음식 사진이라면 제품명 또는 음식명과 사진 속 분량 기준 추정 영양성분을 알려주세요.',
+                '총 내용량 기준과 100g당 기준이 모두 있다면 실제 1회 섭취 총 내용량 기준 수치를 우선 사용하고 servingInfo에 기준(예: "총 내용량 120g 기준", "1인분 추정")을 적어주세요.',
+                '반드시 다음 키를 가진 순수 JSON 객체만 반환하세요: {"isNutritionLabel": boolean, "productName": "한국어 음식/제품명", "servingInfo": "기준 설명", "calories": 숫자, "carbs": 숫자, "protein": 숫자, "fat": 숫자, "extraNote": "당류/나트륨 등 메모"}.',
+                '숫자 필드는 단위 없이 숫자만 넣으세요.'
             ].join(' ');
 
             const res = await callGeminiWithAutoFallback({
+                timeoutMs: 32000,
                 contents: [
                     {
                         role: 'user',
@@ -4141,13 +4798,28 @@
                         },
                         required: ['calories', 'carbs', 'protein', 'fat']
                     }
+                },
+                validateResponse: (rawText) => {
+                    const obj = extractJsonObjectFromText(rawText);
+                    if (!obj || typeof obj !== 'object') throw new Error('JSON 객체가 아님');
+                    const hasMetric = [obj.calories, obj.carbs, obj.protein, obj.fat].some(v => v !== undefined && v !== null && v !== '');
+                    if (!hasMetric) throw new Error('영양 수치 누락');
+                    return obj;
                 }
             });
 
-            const cleanedJson = res.text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-            const parsed = JSON.parse(cleanedJson);
-            parsed._usedModel = res.model;
-            return parsed;
+            const parsed = res.parsed || extractJsonObjectFromText(res.text);
+            return {
+                isNutritionLabel: Boolean(parsed.isNutritionLabel),
+                productName: String(parsed.productName || '').trim(),
+                servingInfo: String(parsed.servingInfo || '').trim(),
+                calories: Math.max(0, parseSafeNumber(parsed.calories, 0)),
+                carbs: Math.max(0, parseSafeNumber(parsed.carbs, 0)),
+                protein: Math.max(0, parseSafeNumber(parsed.protein, 0)),
+                fat: Math.max(0, parseSafeNumber(parsed.fat, 0)),
+                extraNote: String(parsed.extraNote || '').trim(),
+                _usedModel: res.model
+            };
         }
 
         function preprocessImageForOcr(imageDataUrl) {
@@ -4301,15 +4973,31 @@
             return extractNutritionFromOcrText(text);
         }
 
-        async function analyzeFoodPhotoNutrition() {
-            const payload = await prepareAnalysisImagePayload();
-            if (!payload) {
-                showToast('먼저 음식 또는 영양성분표 사진을 첨부해주세요.');
-                return;
+        function showFoodScanErrorBox(title, desc, detail = '') {
+            const errorBox = document.getElementById('food-ai-scan-error-box');
+            const titleEl = document.getElementById('food-ai-scan-error-title');
+            const descEl = document.getElementById('food-ai-scan-error-desc');
+            const detailBox = document.getElementById('food-ai-scan-error-detail-box');
+            const detailEl = document.getElementById('food-ai-scan-error-detail');
+            if (titleEl) titleEl.textContent = title;
+            if (descEl) descEl.textContent = desc;
+            if (detailBox && detailEl) {
+                if (detail) {
+                    detailEl.textContent = detail;
+                    detailBox.classList.remove('hidden');
+                } else {
+                    detailEl.textContent = '';
+                    detailBox.classList.add('hidden');
+                }
             }
+            if (errorBox) errorBox.classList.remove('hidden');
+        }
 
+        async function analyzeFoodPhotoNutrition(options = {}) {
+            const forceOcr = Boolean(options && options.forceOcr);
             const statusBox = document.getElementById('food-ai-scan-status');
             const statusText = document.getElementById('food-ai-scan-status-text');
+            const errorBox = document.getElementById('food-ai-scan-error-box');
             const resultBar = document.getElementById('food-ai-scan-result-bar');
             const basisEl = document.getElementById('food-ai-scan-basis');
             const analyzeBtn = document.getElementById('btn-analyze-food-photo');
@@ -4317,88 +5005,131 @@
             const rawTextEl = document.getElementById('food-ocr-raw-text');
 
             if (resultBar) resultBar.classList.add('hidden');
+            if (errorBox) errorBox.classList.add('hidden');
             if (rawBox) rawBox.classList.add('hidden');
             if (statusBox) statusBox.classList.remove('hidden');
-            if (statusText) statusText.textContent = getSavedGeminiApiKey()
-                ? '✨ AI(gemini-4-hydrogen)가 영양성분표를 정밀 판독 중입니다...'
-                : '영양성분표 OCR 분석을 준비하고 있습니다...';
             if (analyzeBtn) analyzeBtn.disabled = true;
 
-            let extracted = null;
-            let usedMethod = 'AI';
-
             try {
-                extracted = await callGeminiNutritionAnalysis(payload.base64, payload.mimeType);
-            } catch (aiErr) {
-                usedMethod = 'OCR';
-                if (statusText) statusText.textContent = '내장 OCR로 영양성분표를 판독 중입니다...';
-                try {
-                    extracted = await fallbackOcrNutritionAnalysis(payload.dataUrl, (msg) => {
-                        if (statusText) statusText.textContent = msg;
-                    });
-                } catch (ocrErr) {
-                    if (statusText) statusText.textContent = '영양성분을 자동으로 읽지 못했습니다. 직접 입력해주세요.';
-                    showToast('글자가 선명하게 보이도록 영양성분표를 가까이 찍어보세요.');
-                    if (analyzeBtn) analyzeBtn.disabled = false;
+                if (statusText) statusText.textContent = '사진을 분석용으로 최적화하고 있습니다...';
+                const payload = await prepareAnalysisImagePayload();
+                if (!payload) {
+                    if (statusBox) statusBox.classList.add('hidden');
+                    showToast('먼저 음식 또는 영양성분표 사진을 첨부해주세요.');
                     return;
                 }
-            }
 
-            if (usedMethod === 'OCR' && extracted && extracted.rawText && rawBox && rawTextEl) {
-                rawTextEl.textContent = extracted.rawText;
-                rawBox.classList.remove('hidden');
-            }
+                const hasApiKey = Boolean(getSavedGeminiApiKey());
+                const preferModel = getPreferredGeminiModel() || GEMINI_DEFAULT_CANDIDATES[0];
+                let extracted = null;
+                let usedMethod = 'AI';
 
-            const hasValidValue = extracted && (
-                extracted.calories !== null && extracted.calories !== undefined ||
-                extracted.carbs !== null && extracted.carbs !== undefined ||
-                extracted.protein !== null && extracted.protein !== undefined ||
-                extracted.fat !== null && extracted.fat !== undefined
-            );
+                if (!forceOcr && hasApiKey) {
+                    if (statusText) statusText.textContent = `✨ AI(${preferModel})가 음식/영양성분표를 정밀 분석 중입니다...`;
+                    try {
+                        extracted = await callGeminiNutritionAnalysis(payload.base64, payload.mimeType);
+                    } catch (aiErr) {
+                        const errInfo = classifyGeminiError(aiErr);
+                        if (statusBox) statusBox.classList.add('hidden');
+                        showFoodScanErrorBox(
+                            `AI 분석 오류 · ${errInfo.shortLabel}`,
+                            errInfo.userMessage,
+                            errInfo.detail
+                        );
+                        showToast(`AI 사진 분석 실패 (${errInfo.shortLabel})`);
+                        return;
+                    }
+                } else {
+                    usedMethod = 'OCR';
+                    if (statusText) statusText.textContent = '내장 OCR로 영양성분표 글자를 판독 중입니다...';
+                    try {
+                        extracted = await fallbackOcrNutritionAnalysis(payload.dataUrl, (msg) => {
+                            if (statusText) statusText.textContent = msg;
+                        });
+                    } catch (ocrErr) {
+                        if (statusBox) statusBox.classList.add('hidden');
+                        showFoodScanErrorBox(
+                            'OCR 판독 실패',
+                            '글자가 흐리거나 일반 음식 사진일 수 있습니다. ⚙️ [AI 키 점검]에서 무료 Gemini 키를 등록하면 일반 음식 사진도 정확히 분석할 수 있어요.',
+                            ocrErr?.message || ''
+                        );
+                        return;
+                    }
+                }
 
-            if (!hasValidValue) {
-                if (statusText) statusText.textContent = '수치를 찾지 못했습니다. 영양표만 크게 찍거나 상단 ⚙️ [설정]에서 AI 키를 등록해보세요.';
+                if (usedMethod === 'OCR' && extracted && extracted.rawText && rawBox && rawTextEl) {
+                    rawTextEl.textContent = extracted.rawText;
+                    rawBox.classList.remove('hidden');
+                }
+
+                const hasValidValue = extracted && (
+                    (extracted.calories !== null && extracted.calories !== undefined) ||
+                    (extracted.carbs !== null && extracted.carbs !== undefined) ||
+                    (extracted.protein !== null && extracted.protein !== undefined) ||
+                    (extracted.fat !== null && extracted.fat !== undefined)
+                );
+
+                if (!hasValidValue) {
+                    if (statusBox) statusBox.classList.add('hidden');
+                    showFoodScanErrorBox(
+                        '영양 수치를 찾지 못했습니다',
+                        usedMethod === 'OCR'
+                            ? '영양성분표만 크게 찍거나 상단 ⚙️ [설정]에서 무료 Gemini AI 키를 등록해보세요.'
+                            : '음식이나 영양표가 잘 보이도록 밝은 곳에서 다시 촬영해보세요.'
+                    );
+                    return;
+                }
+
+                const baseValues = {
+                    calories: Math.round(parseSafeNumber(extracted.calories, 0)),
+                    carbs: Math.round(parseSafeNumber(extracted.carbs, 0) * 10) / 10,
+                    protein: Math.round(parseSafeNumber(extracted.protein, 0) * 10) / 10,
+                    fat: Math.round(parseSafeNumber(extracted.fat, 0) * 10) / 10
+                };
+                lastScannedNutritionBase = baseValues;
+
+                const nameInput = document.getElementById('food-name');
+                if (nameInput && !nameInput.value.trim()) {
+                    nameInput.value = (extracted.productName && extracted.productName.trim())
+                        ? extracted.productName.trim()
+                        : '영양성분표 스캔 제품';
+                }
+
+                document.getElementById('food-calories').value = baseValues.calories;
+                document.getElementById('food-carbs').value = baseValues.carbs;
+                document.getElementById('food-protein').value = baseValues.protein;
+                document.getElementById('food-fat').value = baseValues.fat;
+
+                const memoInput = document.getElementById('food-memo');
+                if (memoInput && !memoInput.value.trim()) {
+                    const memoParts = [];
+                    if (extracted.servingInfo) memoParts.push(extracted.servingInfo);
+                    if (extracted.extraNote) memoParts.push(extracted.extraNote);
+                    if (memoParts.length > 0) memoInput.value = memoParts.join(' · ');
+                }
+
+                if (statusBox) statusBox.classList.add('hidden');
+                if (resultBar) resultBar.classList.remove('hidden');
+                if (basisEl) {
+                    const modelTag = extracted._usedModel ? ` (${extracted._usedModel})` : '';
+                    const label = extracted.servingInfo
+                        ? `${extracted.servingInfo}${usedMethod === 'AI' ? modelTag : ''}`
+                        : (usedMethod === 'AI' ? `AI${modelTag} 인식` : 'OCR 영양표 인식');
+                    basisEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(label)}`;
+                }
+
+                showToast(`${usedMethod === 'AI' ? '✨ AI' : 'OCR'} 영양성분 입력 완료! (${baseValues.calories}kcal · 탄${baseValues.carbs} / 단${baseValues.protein} / 지${baseValues.fat})`);
+            } catch (unexpectedErr) {
+                console.error('사진 분석 예기치 못한 오류:', unexpectedErr);
+                if (statusBox) statusBox.classList.add('hidden');
+                showFoodScanErrorBox(
+                    '사진 처리 중 오류 발생',
+                    '사진을 다시 선택하거나 [AI 다시 시도]를 눌러주세요.',
+                    unexpectedErr?.message || ''
+                );
+            } finally {
                 if (analyzeBtn) analyzeBtn.disabled = false;
-                return;
             }
-
-            const baseValues = {
-                calories: Math.round(Number(extracted.calories) || 0),
-                carbs: Math.round((Number(extracted.carbs) || 0) * 10) / 10,
-                protein: Math.round((Number(extracted.protein) || 0) * 10) / 10,
-                fat: Math.round((Number(extracted.fat) || 0) * 10) / 10
-            };
-            lastScannedNutritionBase = baseValues;
-
-            const nameInput = document.getElementById('food-name');
-            if (nameInput && !nameInput.value.trim()) {
-                nameInput.value = (extracted.productName && extracted.productName.trim())
-                    ? extracted.productName.trim()
-                    : '영양성분표 스캔 제품';
-            }
-
-            document.getElementById('food-calories').value = baseValues.calories;
-            document.getElementById('food-carbs').value = baseValues.carbs;
-            document.getElementById('food-protein').value = baseValues.protein;
-            document.getElementById('food-fat').value = baseValues.fat;
-
-            const memoInput = document.getElementById('food-memo');
-            if (memoInput && !memoInput.value.trim()) {
-                const memoParts = [];
-                if (extracted.servingInfo) memoParts.push(extracted.servingInfo);
-                if (extracted.extraNote) memoParts.push(extracted.extraNote);
-                if (memoParts.length > 0) memoInput.value = memoParts.join(' · ');
-            }
-
-            if (statusBox) statusBox.classList.add('hidden');
-            if (resultBar) resultBar.classList.remove('hidden');
-            if (basisEl) {
-                const label = extracted.servingInfo || (usedMethod === 'AI' ? `AI (${extracted._usedModel || 'Gemini'}) 인식` : 'OCR 영양표 인식');
-                basisEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(label)}`;
-            }
-            if (analyzeBtn) analyzeBtn.disabled = false;
-
-            showToast(`${usedMethod === 'AI' ? '✨ AI' : 'OCR'} 영양성분 입력 완료! (${baseValues.calories}kcal · 탄${baseValues.carbs} / 단${baseValues.protein} / 지${baseValues.fat})`);
         }
 
         function applyScannedMultiplier(multiplier) {
@@ -4419,10 +5150,11 @@
             const file = event.target.files[0];
             if (!file) return;
             try {
-                const compressedDataUrl = await compressImageFileToDataUrl(file, 600, 0.72);
-                openFoodModal(mealType, mealTitle, compressedDataUrl, file);
-                showToast('사진이 촬영되었습니다! 영양표라면 자동 인식 버튼을 눌러보세요.');
+                const { thumbDataUrl, analysisDataUrl } = await prepareDualImagePairFromFile(file);
+                openFoodModal(mealType, mealTitle, thumbDataUrl, file, 'manual', analysisDataUrl);
+                showToast('사진이 촬영되었습니다! [자동 인식] 버튼을 눌러 AI로 분석해보세요.');
             } catch (err) {
+                console.error('직접 사진 촬영 처리 오류:', err);
                 showToast('사진을 불러오지 못했습니다.');
             } finally {
                 event.target.value = '';
@@ -4455,7 +5187,7 @@
             if (input) input.click();
         }
 
-        function openFoodModal(mealType, mealTitle, preloadedPhotoDataUrl = null, preloadedOriginalFile = null, initialMode = 'manual') {
+        function openFoodModal(mealType, mealTitle, preloadedPhotoDataUrl = null, preloadedOriginalFile = null, initialMode = 'manual', preloadedAnalysisDataUrl = null) {
             document.getElementById('food-meal-type').value = mealType;
             document.getElementById('food-original-meal-type').value = mealType;
             document.getElementById('food-edit-item-id').value = '';
@@ -4473,6 +5205,7 @@
             if (submitBtn) submitBtn.textContent = '기록 저장';
 
             currentModalOriginalFile = preloadedOriginalFile;
+            currentModalAnalysisDataUrl = preloadedAnalysisDataUrl;
             resetNutritionScanUi();
             setFoodModalPreviewPhoto(preloadedPhotoDataUrl);
 
@@ -4512,6 +5245,7 @@
             if (submitBtn) submitBtn.textContent = '수정 완료';
 
             currentModalOriginalFile = null;
+            currentModalAnalysisDataUrl = null;
             resetNutritionScanUi();
             setFoodModalPreviewPhoto(item.photo || null);
 
@@ -4653,25 +5387,34 @@
             const video = document.getElementById('webcam-video');
             if (!video || !video.videoWidth) return;
 
-            const maxWidth = 600;
-            let width = video.videoWidth;
-            let height = video.videoHeight;
-            if (width > maxWidth) {
-                height = Math.round((height * maxWidth) / width);
-                width = maxWidth;
-            }
+            const makeShot = (maxDim, quality) => {
+                let width = video.videoWidth;
+                let height = video.videoHeight;
+                const longest = Math.max(width, height);
+                if (longest > maxDim) {
+                    const scale = maxDim / longest;
+                    width = Math.max(1, Math.round(width * scale));
+                    height = Math.max(1, Math.round(height * scale));
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, width, height);
+                const url = canvas.toDataURL('image/jpeg', quality);
+                canvas.width = 0;
+                canvas.height = 0;
+                return url;
+            };
 
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            const analysisUrl = makeShot(1080, 0.80);
+            const thumbUrl = makeShot(600, 0.72);
 
             if (webcamTargetContext === 'modal') {
                 currentModalOriginalFile = null;
+                currentModalAnalysisDataUrl = analysisUrl;
                 resetNutritionScanUi();
-                setFoodModalPreviewPhoto(dataUrl);
+                setFoodModalPreviewPhoto(thumbUrl);
                 showToast('음식 사진이 촬영되었습니다 📸');
             }
             closeWebcamModal();
@@ -4992,6 +5735,11 @@
                     modal.classList.add('hidden');
                     modal.classList.remove('flex');
                 }
+            });
+
+            ['chatbot-photo-preview-bar', 'food-ai-scan-error-box', 'gemini-test-result'].forEach(id => {
+                const el = clone.querySelector(`#${id}`);
+                if (el) el.classList.add('hidden');
             });
 
             const formPanel = clone.querySelector('#food-form');
@@ -5345,12 +6093,15 @@
             { keys: ['맥주', '생맥주'], name: '맥주', unit: '잔', gramsPerUnit: 500, calories: 230, carbs: 18, protein: 2, fat: 0, note: '500ml 1잔 기준' }
         ];
 
+        let chatbotPendingPhoto = null;
+        let chatbotRetryRequests = [];
+
         function initChatbotInsideFoodModal() {
             updateAiKeyBadgeUi();
 
             if (chatbotHistory.length === 0) {
                 appendChatbotMessage('bot',
-                    '안녕하세요! 궁금한 음식과 양을 물어보시면 칼로리·탄단지를 계산해 바로 추가해 드립니다.\n예) "양념돼지갈비 300g", "팥 붕어빵 3개"',
+                    '안녕하세요! 궁금한 음식과 양을 물어보시거나 📷 버튼으로 사진을 보내주시면 칼로리·탄단지를 계산해 바로 추가해 드립니다.\n예) "양념돼지갈비 300g", "팥 붕어빵 3개"',
                     []
                 );
             }
@@ -5363,9 +6114,47 @@
         function resetChatbotHistory() {
             chatbotHistory = [];
             chatbotFoodCardsCache = [];
+            chatbotRetryRequests = [];
+            clearChatbotPendingPhoto();
             const box = document.getElementById('chatbot-messages');
             if (box) box.innerHTML = '';
-            appendChatbotMessage('bot', '대화를 초기화했습니다! 궁금한 음식 이름과 수량(예: 양념돼지갈비 300g)을 입력해보세요 😊', []);
+            appendChatbotMessage('bot', '대화를 초기화했습니다! 궁금한 음식 이름·수량 또는 음식 사진을 보내보세요 😊', []);
+        }
+
+        async function handleChatbotPhotoFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const { thumbDataUrl, analysisDataUrl } = await prepareDualImagePairFromFile(file);
+                const parsed = parseDataUrlParts(analysisDataUrl);
+                if (!parsed) throw new Error('이미지 인코딩 실패');
+                chatbotPendingPhoto = {
+                    thumbDataUrl,
+                    analysisDataUrl,
+                    mimeType: parsed.mimeType,
+                    base64: parsed.base64
+                };
+                const previewBar = document.getElementById('chatbot-photo-preview-bar');
+                const previewImg = document.getElementById('chatbot-photo-preview-img');
+                if (previewImg) previewImg.src = thumbDataUrl;
+                if (previewBar) previewBar.classList.remove('hidden');
+                showToast('챗봇에 사진이 첨부되었습니다 📸 전송을 눌러 분석해보세요!');
+            } catch (err) {
+                console.error('챗봇 사진 첨부 오류:', err);
+                showToast('사진을 불러오지 못했습니다. 다른 사진으로 시도해보세요.');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function clearChatbotPendingPhoto() {
+            chatbotPendingPhoto = null;
+            const previewBar = document.getElementById('chatbot-photo-preview-bar');
+            const previewImg = document.getElementById('chatbot-photo-preview-img');
+            const inputEl = document.getElementById('chatbot-photo-input');
+            if (previewImg) previewImg.src = '';
+            if (previewBar) previewBar.classList.add('hidden');
+            if (inputEl) inputEl.value = '';
         }
 
         function sendQuickChatbotPrompt(text) {
@@ -5396,19 +6185,29 @@
             };
         }
 
-        function appendChatbotMessage(role, text, foods = [], sourceBadge = '') {
+        function appendChatbotMessage(role, text, foods = [], sourceBadge = '', options = {}) {
             const container = document.getElementById('chatbot-messages');
             if (!container) return;
 
-            chatbotHistory.push({ role, text });
+            const { photoThumb = null, retryIdx = -1, errorInfo = null, recordToHistory = true } = options || {};
+            if (recordToHistory) {
+                chatbotHistory.push({ role, text });
+                if (chatbotHistory.length > 24) {
+                    chatbotHistory = chatbotHistory.slice(-24);
+                }
+            }
 
             const wrapper = document.createElement('div');
             wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
 
             if (role === 'user') {
+                const photoHtml = photoThumb
+                    ? `<img src="${photoThumb}" alt="첨부 사진" class="w-36 max-w-full h-24 object-cover rounded-xl mb-1.5 border border-white/30">`
+                    : '';
                 wrapper.innerHTML = `
                     <div class="max-w-[84%] px-3.5 py-2 rounded-2xl rounded-br-md bg-mint-600 text-white text-xs sm:text-sm font-semibold shadow-2xs whitespace-pre-wrap leading-relaxed">
-                        ${escapeHtml(text)}
+                        ${photoHtml}
+                        <div>${escapeHtml(text)}</div>
                     </div>
                 `;
             } else {
@@ -5418,11 +6217,12 @@
                             const cardIdx = chatbotFoodCardsCache.length;
                             chatbotFoodCardsCache.push({
                                 name: String(f.name || '음식').trim(),
-                                calories: Math.max(0, Math.round(Number(f.calories) || 0)),
-                                carbs: Math.max(0, Math.round((Number(f.carbs) || 0) * 10) / 10),
-                                protein: Math.max(0, Math.round((Number(f.protein) || 0) * 10) / 10),
-                                fat: Math.max(0, Math.round((Number(f.fat) || 0) * 10) / 10),
-                                memo: String(f.serving || f.note || '').trim()
+                                calories: Math.max(0, Math.round(parseSafeNumber(f.calories, 0))),
+                                carbs: Math.max(0, Math.round(parseSafeNumber(f.carbs, 0) * 10) / 10),
+                                protein: Math.max(0, Math.round(parseSafeNumber(f.protein, 0) * 10) / 10),
+                                fat: Math.max(0, Math.round(parseSafeNumber(f.fat, 0) * 10) / 10),
+                                memo: String(f.serving || f.note || '').trim(),
+                                photo: f.photo || photoThumb || null
                             });
                             const item = chatbotFoodCardsCache[cardIdx];
                             return `
@@ -5455,6 +6255,20 @@
                        </div>`
                     : '';
 
+                let actionRowHtml = '';
+                if (retryIdx >= 0 || (errorInfo && ['NO_API_KEY', 'AUTH_ERROR', 'MODEL_UNAVAILABLE'].includes(errorInfo.code))) {
+                    const retryBtn = retryIdx >= 0
+                        ? `<button type="button" onclick="retryChatbotRequest(${retryIdx})" class="px-2.5 py-1 rounded-lg bg-mint-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-rotate-right"></i> AI 다시 시도</button>`
+                        : '';
+                    const settingsBtn = (errorInfo && ['NO_API_KEY', 'AUTH_ERROR', 'MODEL_UNAVAILABLE'].includes(errorInfo.code))
+                        ? `<button type="button" onclick="openSettingsModal('ai')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold flex items-center gap-1 transition"><i class="fa-solid fa-key"></i> AI 키 점검</button>`
+                        : '';
+                    const detailHtml = (errorInfo && errorInfo.detail)
+                        ? `<details class="mt-1.5 text-[10px] text-slate-400"><summary class="cursor-pointer font-semibold">오류 상세 보기</summary><pre class="mt-1 whitespace-pre-wrap break-all font-mono text-[9px] bg-slate-50 p-1.5 rounded-lg border border-slate-200 max-h-20 overflow-y-auto text-slate-500">${escapeHtml(errorInfo.detail)}</pre></details>`
+                        : '';
+                    actionRowHtml = `<div class="mt-2 pt-1.5 border-t border-mint-200/50"><div class="flex flex-wrap gap-1.5">${retryBtn}${settingsBtn}</div>${detailHtml}</div>`;
+                }
+
                 const badgeHtml = sourceBadge
                     ? `<div class="mt-2 pt-1 border-t border-mint-200/50 text-[10px] text-slate-400 font-medium">${escapeHtml(sourceBadge)}</div>`
                     : '';
@@ -5463,6 +6277,7 @@
                     <div class="max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white border border-mint-200/80 text-slate-800 text-xs sm:text-sm shadow-2xs leading-relaxed">
                         <div class="whitespace-pre-wrap">${escapeHtml(text)}</div>
                         ${foodCardsHtml}
+                        ${actionRowHtml}
                         ${badgeHtml}
                     </div>
                 `;
@@ -5483,6 +6298,9 @@
             document.getElementById('food-fat').value = food.fat;
             if (food.memo) {
                 document.getElementById('food-memo').value = food.memo;
+            }
+            if (food.photo) {
+                setFoodModalPreviewPhoto(food.photo);
             }
 
             switchFoodModalMode('manual');
@@ -5505,12 +6323,13 @@
                 protein: food.protein,
                 fat: food.fat,
                 time: formatCurrentTimeKor(),
-                photo: null,
+                photo: food.photo || null,
                 memo: food.memo ? `[챗봇] ${food.memo}` : 'AI 챗봇으로 추가'
             });
 
             saveStorage(STORAGE_LOGS_KEY, allLogs);
             renderDashboard();
+            renderDailyPhotoFeed();
             renderMeals();
 
             const mealNames = { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' };
@@ -5648,20 +6467,42 @@
 
             return {
                 reply: fallbackReason
-                    ? `AI 서버가 일시적으로 혼잡하고 '${q}' 항목이 기본 DB에 등록되어 있지 않습니다.\n상단 ⚙️ [설정]에서 API 키를 확인하시거나, '직접 입력' 탭에서 수치를 바로 입력해 주세요.`
+                    ? `'${q}'의 상세 영양정보를 AI에서 가져오지 못했습니다.\n(${fallbackReason})`
                     : `'${q}'에 대한 정확한 항목이 기본 오프라인 DB에 없어요.\n상단 ⚙️ [설정]에서 무료 Gemini AI 키를 연결하시면 모든 음식·프랜차이즈 메뉴의 영양성분을 실시간으로 계산해드립니다! ✨`,
                 foods: [],
                 sourceBadge: fallbackReason
             };
         }
 
-        async function callGeminiNutritionChatbot(userMessage) {
+        function buildChatbotMultiTurnContents(currentTurnParts) {
+            const recent = chatbotHistory.slice(0, -1).slice(-6);
+            const contents = [];
+            for (const msg of recent) {
+                const role = msg.role === 'user' ? 'user' : 'model';
+                const text = String(msg.text || '').trim();
+                if (!text) continue;
+                if (contents.length === 0 && role !== 'user') continue;
+                if (contents.length > 0 && contents[contents.length - 1].role === role) {
+                    contents[contents.length - 1].parts[0].text += '\n' + text;
+                } else {
+                    contents.push({ role, parts: [{ text }] });
+                }
+            }
+            if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+                contents.pop();
+            }
+            contents.push({ role: 'user', parts: currentTurnParts });
+            return contents;
+        }
+
+        async function callGeminiNutritionChatbot(userMessage, photoPayload = null) {
             const summary = getTodaySummaryForChatbot();
 
             const systemPrompt = [
                 '당신은 친절하고 정확한 한국인 임상 영양사 챗봇입니다.',
-                '사용자가 음식의 영양성분(칼로리, 탄수화물, 단백질, 지방)이나 그램(g) 단위 섭취량, 외식 기록 방법, 메뉴 추천을 물어보면 간결하고 이해하기 쉽게 한국어로 답하세요.',
-                '구체적인 음식/메뉴가 언급되거나 추천하는 경우 반드시 foods 배열에 실제 기록 가능한 항목(name, calories, carbs, protein, fat, serving)을 숫자로 포함하세요.',
+                '사용자가 음식의 영양성분(칼로리, 탄수화물, 단백질, 지방)이나 그램(g) 단위 섭취량, 외식 기록 방법, 메뉴 추천, 또는 음식/영양표 사진 분석을 물어보면 간결하고 이해하기 쉽게 한국어로 답하세요.',
+                '구체적인 음식/메뉴가 언급되거나 사진에 음식이 있거나 추천하는 경우 반드시 foods 배열에 실제 기록 가능한 항목(name, calories, carbs, protein, fat, serving)을 숫자로 포함하세요.',
+                '반드시 순수 JSON 객체만 반환하세요: {"reply": "답변 텍스트", "foods": [{"name": "음식명", "calories": 숫자, "carbs": 숫자, "protein": 숫자, "fat": 숫자, "serving": "1인분 기준 등"}]}.',
                 '불필요한 마크다운 기호(** 등)는 쓰지 말고 줄바꿈과 이모지로 깔끔하게 작성하세요.'
             ].join(' ');
 
@@ -5670,8 +6511,21 @@
                 `[사용자 질문] ${userMessage}`
             ].join('\n');
 
+            const userParts = [{ text: contextMsg }];
+            if (photoPayload && photoPayload.base64) {
+                userParts.push({
+                    inlineData: {
+                        mimeType: photoPayload.mimeType || 'image/jpeg',
+                        data: photoPayload.base64
+                    }
+                });
+            }
+
+            const contents = buildChatbotMultiTurnContents(userParts);
+
             const res = await callGeminiWithAutoFallback({
-                contents: [{ role: 'user', parts: [{ text: contextMsg }] }],
+                timeoutMs: photoPayload ? 32000 : 22000,
+                contents,
                 systemInstruction: { parts: [{ text: systemPrompt }] },
                 generationConfig: {
                     responseMimeType: 'application/json',
@@ -5697,28 +6551,47 @@
                         },
                         required: ['reply']
                     }
+                },
+                validateResponse: (rawText) => {
+                    const obj = extractJsonObjectFromText(rawText);
+                    if (!obj || typeof obj !== 'object' || !String(obj.reply || '').trim()) {
+                        throw new Error('챗봇 reply 필드 누락');
+                    }
+                    return obj;
                 }
             });
 
-            const cleaned = res.text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-            const parsed = JSON.parse(cleaned);
-            if (!parsed || !parsed.reply) throw new Error('잘못된 AI 응답 구조');
-            parsed._usedModel = res.model;
-            return parsed;
+            const parsed = res.parsed || extractJsonObjectFromText(res.text);
+            const normalizedFoods = Array.isArray(parsed.foods)
+                ? parsed.foods.map(f => ({
+                    name: String(f?.name || '음식').trim(),
+                    calories: Math.max(0, Math.round(parseSafeNumber(f?.calories, 0))),
+                    carbs: Math.max(0, Math.round(parseSafeNumber(f?.carbs, 0) * 10) / 10),
+                    protein: Math.max(0, Math.round(parseSafeNumber(f?.protein, 0) * 10) / 10),
+                    fat: Math.max(0, Math.round(parseSafeNumber(f?.fat, 0) * 10) / 10),
+                    serving: String(f?.serving || f?.note || '').trim(),
+                    photo: photoPayload ? photoPayload.thumbDataUrl : null
+                }))
+                : [];
+
+            return {
+                reply: String(parsed.reply).trim(),
+                foods: normalizedFoods,
+                _usedModel: res.model
+            };
         }
 
-        async function handleChatbotSubmit(event) {
-            if (event) event.preventDefault();
+        async function executeChatbotQuery(userText, photoPayload = null, appendUserBubble = true) {
             if (chatbotBusy) return;
-
             const input = document.getElementById('chatbot-input');
             const sendBtn = document.getElementById('chatbot-send-btn');
             const messagesBox = document.getElementById('chatbot-messages');
-            const userText = (input ? input.value : '').trim();
-            if (!userText) return;
 
-            input.value = '';
-            appendChatbotMessage('user', userText);
+            if (appendUserBubble) {
+                appendChatbotMessage('user', userText, [], '', {
+                    photoThumb: photoPayload ? photoPayload.thumbDataUrl : null
+                });
+            }
 
             chatbotBusy = true;
             if (sendBtn) sendBtn.disabled = true;
@@ -5729,7 +6602,7 @@
             loadingEl.innerHTML = `
                 <div class="px-3.5 py-2 rounded-2xl rounded-bl-md bg-mint-50 border border-mint-100 text-xs text-mint-700 font-semibold flex items-center gap-2 shadow-2xs">
                     <i class="fa-solid fa-spinner fa-spin"></i>
-                    <span>영양성분을 계산하고 있어요...</span>
+                    <span>${photoPayload ? 'AI가 음식 사진을 정밀 분석하고 있어요...' : '영양성분을 계산하고 있어요...'}</span>
                 </div>
             `;
             if (messagesBox) {
@@ -5737,27 +6610,87 @@
                 messagesBox.scrollTop = messagesBox.scrollHeight;
             }
 
-            let responseObj = null;
-            let sourceBadge = '';
-
             try {
-                responseObj = await callGeminiNutritionChatbot(userText);
-                sourceBadge = `✨ ${responseObj._usedModel} 응답`;
-            } catch (err) {
-                const isNoKey = err && err.message === 'NO_API_KEY';
-                const reason = isNoKey
-                    ? '기본 영양 DB 응답 (상단 ⚙️ 설정에서 AI 키 등록 가능)'
-                    : '💡 AI 서버 혼잡(503)으로 내장 그램(g) 환산 DB로 즉시 계산됨';
-                responseObj = generateLocalChatbotReply(userText, reason);
-                sourceBadge = responseObj.sourceBadge || reason;
+                let responseObj = null;
+                let sourceBadge = '';
+                let errorInfo = null;
+                let retryIdx = -1;
+
+                try {
+                    responseObj = await callGeminiNutritionChatbot(userText, photoPayload);
+                    sourceBadge = `✨ ${responseObj._usedModel} 응답`;
+                } catch (err) {
+                    errorInfo = classifyGeminiError(err);
+                    if (errorInfo.retryable) {
+                        retryIdx = chatbotRetryRequests.length;
+                        chatbotRetryRequests.push({ userText, photoPayload });
+                    }
+
+                    if (photoPayload) {
+                        responseObj = {
+                            reply: `사진 분석에 실패했습니다 (${errorInfo.shortLabel}).\n${errorInfo.userMessage}`,
+                            foods: []
+                        };
+                        sourceBadge = `⚠️ AI 사진 분석 오류 · ${errorInfo.shortLabel}`;
+                    } else if (errorInfo.code === 'NO_API_KEY') {
+                        const reason = '기본 영양 DB 응답 (상단 ⚙️ 설정에서 AI 키 등록 가능)';
+                        responseObj = generateLocalChatbotReply(userText, reason);
+                        sourceBadge = responseObj.sourceBadge || reason;
+                    } else {
+                        const localRes = generateLocalChatbotReply(userText, `⚠️ AI 오류(${errorInfo.shortLabel})로 내장 그램(g) DB 폴백`);
+                        if (localRes.foods && localRes.foods.length > 0) {
+                            responseObj = localRes;
+                            sourceBadge = `⚠️ ${errorInfo.shortLabel} → 내장 그램(g) DB로 즉시 계산됨`;
+                        } else {
+                            responseObj = {
+                                reply: `AI 응답에 실패했습니다 (${errorInfo.shortLabel}).\n${errorInfo.userMessage}`,
+                                foods: []
+                            };
+                            sourceBadge = `⚠️ ${errorInfo.shortLabel}`;
+                        }
+                    }
+                }
+
+                loadingEl.remove();
+                appendChatbotMessage('bot', responseObj.reply, responseObj.foods || [], sourceBadge, {
+                    photoThumb: photoPayload ? photoPayload.thumbDataUrl : null,
+                    retryIdx,
+                    errorInfo,
+                    recordToHistory: !errorInfo
+                });
+            } catch (unexpectedErr) {
+                console.error('챗봇 처리 예기치 못한 오류:', unexpectedErr);
+                if (loadingEl && loadingEl.parentNode) loadingEl.remove();
+                appendChatbotMessage('bot', '응답 처리 중 예기치 못한 오류가 발생했습니다. 다시 시도해주세요.', [], '⚠️ 처리 오류', { recordToHistory: false });
+            } finally {
+                if (loadingEl && loadingEl.parentNode) loadingEl.remove();
+                chatbotBusy = false;
+                if (sendBtn) sendBtn.disabled = false;
+                if (input && appendUserBubble) input.focus();
             }
+        }
 
-            loadingEl.remove();
-            appendChatbotMessage('bot', responseObj.reply, responseObj.foods || [], sourceBadge);
+        function retryChatbotRequest(retryIdx) {
+            const req = chatbotRetryRequests[retryIdx];
+            if (!req || chatbotBusy) return;
+            executeChatbotQuery(req.userText, req.photoPayload, false);
+        }
 
-            chatbotBusy = false;
-            if (sendBtn) sendBtn.disabled = false;
-            if (input) input.focus();
+        async function handleChatbotSubmit(event) {
+            if (event) event.preventDefault();
+            if (chatbotBusy) return;
+
+            const input = document.getElementById('chatbot-input');
+            const rawText = (input ? input.value : '').trim();
+            const photoPayload = chatbotPendingPhoto ? { ...chatbotPendingPhoto } : null;
+
+            if (!rawText && !photoPayload) return;
+
+            const userText = rawText || '이 음식 사진의 이름과 칼로리·탄단지 영양성분을 분석해줘';
+            if (input) input.value = '';
+            if (photoPayload) clearChatbotPendingPhoto();
+
+            await executeChatbotQuery(userText, photoPayload, true);
         }
 
         if (document.readyState === 'loading') {
